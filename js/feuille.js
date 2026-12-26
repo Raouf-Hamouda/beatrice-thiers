@@ -1,8 +1,8 @@
 // A stage is a pile of pages. The jewel of a page stands in front of the paper and never folds; name and words are
 // printed on the paper. Scrolling makes the moth of the page open its wings: they are the next page, and carry its jewel.
-import { drawStone } from './pierres.js?v=4dab24ed';
-import { Moth, SIZE } from './papillon.js?v=4dab24ed';
-import { GOLD, ROSE_GOLD, WHITE_GOLD, clamp, fanFor, flatten, hourLight, mix, smooth } from './pli.js?v=4dab24ed';
+import { drawStone } from './pierres.js?v=7173993a';
+import { Moth, SIZE } from './papillon.js?v=7173993a';
+import { GOLD, ROSE_GOLD, WHITE_GOLD, clamp, fanFor, flatten, hourLight, mix, smooth } from './pli.js?v=7173993a';
 
 const METALS = { or: GOLD, blanc: WHITE_GOLD, rose: ROSE_GOLD }, SEED = .042;   // the jewel between the wings of the moth, before it grows
 const PIXELS = 7e6;   // the drawing is as fine as the screen, up to this many pixels; less without a graphics card
@@ -169,9 +169,9 @@ export class Stage {
   }
 
   // The garden is dark up to the clock and down to the foot of the glass.
-  dark(on) { if (this.night_ === on) return; this.night_ = on; document.documentElement.classList.toggle('nuit', on); document.querySelector('meta[name=theme-color]')?.setAttribute('content', on ? '#000000' : '#ffffff'); }
+  dark(on) { if (document.documentElement.classList.contains('nuit') === on) return; document.documentElement.classList.toggle('nuit', on); document.querySelector('meta[name=theme-color]')?.setAttribute('content', on ? '#000000' : '#ffffff'); }
 
-  leave() { if (this.voyage) this.dark(false); this.gone = true; this.desk.stages.delete(this); this.bin.abort(); this.sizes.disconnect(); clearTimeout(this.later); for (const t of [...this.prints.values(), this.frozen, this.night, this.reel]) this.press.forget(t); this.prints.clear(); this.frozen = null; }
+  leave() { if (this.voyage) this.dark(false); for (const w of this.words) w.e.classList.remove('clair'); this.gone = true; this.desk.stages.delete(this); this.bin.abort(); this.sizes.disconnect(); clearTimeout(this.later); for (const t of [...this.prints.values(), this.frozen, this.night, this.reel]) this.press.forget(t); this.prints.clear(); this.frozen = null; }
 
   measure(force) {
     const w = this.view.clientWidth, h = this.view.clientHeight;
@@ -355,7 +355,7 @@ export class Stage {
     const { press, w, h } = this, s = this.items[0], [l, t, wide, high] = s.jewel, [hx, hy] = s.heart, r = wide / high, pend = s.el.matches('.pend');
     const share = pend ? Math.min(.66, .94 * r) : Math.min(.84, .74 * r), k = side * share / wide, x0 = left + side * (1 - share) / 2 + (hx - l) * k, y0 = top + (pend ? 0 : side * (1 - share / r) / 2) + (hy - t) * k, name = this.print(0, 'lettres');
     this.desk.into(this);
-    await this.play(760, x => {
+    await this.play(320, x => {
       const u = smooth(0, 1, 1 - (1 - x) * (1 - x));   // leaves at once, lands softly
       // Its words come with the name. Without a graphics card they wait: there the page at rest carries its own jewel.
       if (x > .3 && !press.soft) { this.view.classList.add('ouverte'); this.scenes[0].classList.add('visible'); }

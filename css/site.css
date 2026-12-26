@@ -43,9 +43,9 @@ sup { font-size: .64em; line-height: 0; vertical-align: .42em; }
 .grand { font-size: var(--grand); font-weight: 300; line-height: 1.2; letter-spacing: -.014em; text-wrap: pretty; }
 .petit { font-size: calc(var(--corps) * .83); line-height: calc(var(--u) * .75); color: var(--gris); }
 
-/* Links are underlined by a thread: thin at rest, full weight under the pointer. */
+/* Links are underlined by a thread, that draws itself again under the pointer. */
 .lien { display: inline-block; border-bottom: 1px solid currentColor; padding-bottom: 2px; position: relative; }
-.lien::after { content: ""; position: absolute; left: 0; right: 0; bottom: -4px; height: 4px; background: currentColor; transform: scaleX(0); transform-origin: right; transition: transform .7s var(--net); }
+.lien::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 1px; background: currentColor; transform: scaleX(0); transform-origin: right; transition: transform .35s var(--net); }
 .lien:hover::after, .lien:focus-visible::after, .lien[aria-current]::after { transform: scaleX(1); transform-origin: left; }
 
 /* The button fills through five uneven pleats. */
@@ -56,11 +56,14 @@ sup { font-size: .64em; line-height: 0; vertical-align: .42em; }
 
 /* Purchase: a button cut like an emerald, in the colour of the stone of the piece */
 .achat { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 22px; }
-.pierre { --pierre: var(--encre); position: relative; isolation: isolate; display: inline-grid; place-items: center; min-width: 156px; height: 54px; padding: 0 30px; color: var(--sur-pierre, #fff); white-space: nowrap; transition: scale .5s var(--net); }
+.pierre { --pierre: var(--encre); position: relative; isolation: isolate; display: inline-grid; place-items: center; min-width: 168px; height: 52px; padding: 0 34px; color: var(--sur-pierre, #fff); font-size: 16px; letter-spacing: .035em; white-space: nowrap; transition: scale .4s var(--net); }
 :root[style*="--pierre"] .pierre { --pierre: inherit; }
-.pierre::before { content: ""; position: absolute; inset: 0; z-index: -2; background: var(--pierre); clip-path: polygon(13px 0, calc(100% - 13px) 0, 100% 13px, 100% calc(100% - 13px), calc(100% - 13px) 100%, 13px 100%, 0 calc(100% - 13px), 0 13px); }
-.taille { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; pointer-events: none; }
+/* The body of the stone: clear at the top of the table, deep at its foot. */
+.pierre::before { content: ""; position: absolute; inset: 0; z-index: -2; background: linear-gradient(104deg, #fff0 38%, #ffffff3d 49%, #fff0 60%) 130% 0 / 260% 100% no-repeat, linear-gradient(#ffffff1f, #fff0 46%, #00000024) var(--pierre); clip-path: polygon(11px 0, calc(100% - 11px) 0, 100% 11px, 100% calc(100% - 11px), calc(100% - 11px) 100%, 11px 100%, 0 calc(100% - 11px), 0 11px); }
+@media (hover: hover) { .pierre:hover::before { background-position: -40% 0, 0 0; transition: background-position .9s var(--net); } }
+.taille { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
 .taille polygon { transition: fill-opacity .4s; }
+.taille path { fill: none; stroke: var(--sur-pierre, #fff); stroke-opacity: .34; stroke-width: .75; vector-effect: non-scaling-stroke; }
 .pierre:active { scale: .975; transition-duration: .1s; }
 /* The page turns white first, then the sheet comes; it leaves in the other order. */
 .feuille-achat { width: 100vw; height: 100dvh; max-width: none; max-height: none; border: 0; padding: 0; background: #fff; color: var(--encre); overflow: hidden; opacity: 0; transition: opacity .22s .14s; }
@@ -102,7 +105,7 @@ input[type=range]::-moz-range-thumb { width: 26px; height: 26px; border: 0; bord
 .nav a, .nav button { white-space: nowrap; line-height: var(--u); }
 .nav .lien { border-color: transparent; }
 .tete :is(a, button) { transition: color .2s; }
-.tete .clair { color: #f7efef; }
+.sur-feuille .tete .clair { color: #f7efef; }
 .hors-feuille .tete .clair { color: inherit; }
 .marque { display: grid; justify-items: center; gap: 6px; }
 .marque .embleme { width: 98px; }
@@ -138,10 +141,10 @@ input[type=range]::-moz-range-thumb { width: 26px; height: 26px; border: 0; bord
 .page { position: relative; color: var(--encre); }
 .page.dessous { position: absolute; inset: 0 0 auto; pointer-events: none; }
 .page.cachee, .page.cachee * { visibility: hidden; }
-.page.efface { opacity: 0; transition: opacity .16s; }
+.page.efface { opacity: 0; transition: opacity .07s linear; }
 .emporte { position: fixed; z-index: 15; }
 @keyframes parait { from { opacity: 0; } }
-.parait { animation: parait .45s; }
+.parait { animation: parait .14s linear; }
 .page.douce .scene.visible .mots { animation: vient .7s var(--net); }
 @keyframes vient { from { opacity: 0; translate: 0 8px; } }
 .attente, .attente * { cursor: progress; }
@@ -173,13 +176,13 @@ input[type=range]::-moz-range-thumb { width: 26px; height: 26px; border: 0; bord
 :root:not(.plis) .envol { display: none; }
 
 /* A jewel in front of its name */
-.heros { --nom: min(calc((100vw - 2 * var(--m)) / var(--em)), 34svh); --cap: calc(var(--nom) * .73); --haut: calc(var(--tete) + var(--u) * .85 + var(--nom) * .11 * var(--accent, 0)); --place: calc(100svh - var(--haut) - var(--cap) * .72 - var(--m)); --cote: max(19vw, 200px); --room: min(var(--large, 54vw), 100vw - 2 * (var(--m) + var(--cote))); --lh: min(var(--place) * var(--taille), var(--room) / var(--r)); }
+.heros { --nom: min(calc((100vw - 2 * var(--m)) / var(--em)), 34svh); --cap: calc(var(--nom) * .73); --haut: calc(var(--tete) + var(--u) * .85 + var(--nom) * .11 * var(--accent, 0)); --place: calc(100svh - var(--haut) - var(--cap) * .72 - var(--m)); --cote: max(19vw, 200px); --room: min(var(--large, 54vw), 100vw - 2 * (var(--m) + var(--cote))); --lh: calc(min(var(--place) * var(--taille), var(--room) / var(--r)) * var(--echelle, 1)); }
 .lettres { position: absolute; top: var(--haut); left: var(--m); right: var(--m); font: 400 var(--nom)/.7 Thiers, Newsreader, serif; white-space: nowrap; color: var(--teinte); margin-left: -.0268em; }
 .lettres i { font-style: normal; }
 .lettres .blanc { width: .2em; }
 .lettres.court { display: block; }
 .lettres.court .ligne { display: flex; justify-content: space-between; }
-.scene .bijou { position: absolute; left: 50%; top: calc(var(--haut) + var(--cap) * .72 + (var(--place) - var(--lh)) * .12); width: calc(var(--lh) * var(--r)); height: var(--lh); translate: -50% 0; overflow: visible; }
+.scene .bijou { position: absolute; left: 50%; top: calc(var(--haut) + var(--cap) * .72 + (var(--place) - var(--lh)) * var(--assise, .12)); width: calc(var(--lh) * var(--r)); height: var(--lh); translate: -50% 0; overflow: visible; }
 .scene.pend .bijou { top: calc(var(--haut) + var(--cap) + var(--u) * .5); height: min((100svh - var(--haut) - var(--cap) - var(--u) - var(--m)) * var(--taille), var(--room) / var(--r)); width: auto; aspect-ratio: var(--r); }
 .place { display: contents; }
 .bijou img { position: relative; object-fit: fill; }
@@ -504,7 +507,7 @@ html:has(dialog:is(.ouvert, .part)) .ouvre-menu { opacity: 0; transition: opacit
   .heros { --nom: min(calc((100vw - 2 * var(--m)) / var(--em)), 16svh); display: grid; grid-template: var(--tete) auto minmax(0, 1fr) auto / minmax(0, 1fr); }
   .lettres { position: relative; inset: auto; grid-area: 2 / 1; margin: 14px var(--m) 0; }
   .place { display: block; grid-area: 3 / 1; position: relative; margin: 16px 0 18px; container-type: size; }
-  .scene .bijou { --lh: calc(min(97cqh, 91cqw / var(--r), 56svh) * var(--taille)); top: 50%; translate: -50% -50%; }
+  .scene .bijou { --lh: calc(min(97cqh, 91cqw / var(--r), 56svh) * var(--taille) * var(--echelle, 1)); top: 50%; translate: -50% -50%; }
   .scene.pend .bijou { top: 0; width: auto; height: min(100cqh, 96cqw / var(--r)); translate: -50% 0; }
   .heros .mots:nth-child(n) { position: relative; inset: auto; grid-area: 4 / 1; width: auto; min-height: 0; margin: 0 var(--m) 22px; display: flex; flex-wrap: wrap; align-items: baseline; }
   .heros .droite > * { flex: 1 0 100%; }
@@ -517,8 +520,8 @@ html:has(dialog:is(.ouvert, .part)) .ouvre-menu { opacity: 0; transition: opacit
   .scene.sc-j .blanche:nth-of-type(1) { width: 24vw; margin-left: 8px; }
   .scene.sc-j .blanche:nth-of-type(2) { margin-left: 29vw; }
   .sc-e, .sc-k { grid-template-rows: var(--tete) minmax(0, 1fr) minmax(0, 1fr) auto auto; }
-  .sc-e figure:nth-of-type(1) { margin-bottom: 4px; }
-  .scene:is(.sc-e, .sc-k) figure:nth-of-type(2) { grid-row: 3; margin-top: 4px; }
+  .sc-e figure:nth-of-type(1) { margin-bottom: 1px; }
+  .scene:is(.sc-e, .sc-k) figure:nth-of-type(2) { grid-row: 3; margin-top: 1px; }
   .scene.sc-e .titre:nth-child(n) { grid-row: 4; }
   .scene:is(.sc-e, .sc-k) .mots:nth-child(n) { grid-row: 5; min-height: 0; }
   .bloc { padding-block: calc(var(--u) * 4); }
@@ -614,8 +617,7 @@ html, body { overscroll-behavior-y: none; }
   .feuille { scroll-padding-bottom: var(--bas); }
   /* A page that stays carries its own first and last colour on behind both edges, and the ground of the window follows: the garden is dark up to the clock. */
   .scenes { overflow: clip; }
-  .plis .feuille { box-shadow: 0 -64px 0 #fff, 0 280px 0 #fff; transition: background-color .25s linear, box-shadow .25s linear; }
-  html { transition: background-color .25s linear; }
+  .plis .feuille { box-shadow: 0 -64px 0 #fff, 0 280px 0 #fff; }
   html.nuit { background: #000000; }
   .nuit .feuille { background: #000000; box-shadow: 0 -64px 0 #000000, 0 280px 0 #000; }
   .tete { top: 7px; height: calc(var(--tete) - 7px); transition: transform .5s var(--net), display .5s allow-discrete; }
@@ -638,4 +640,61 @@ html, body { overscroll-behavior-y: none; }
 }
 @media (max-height: 599px) and (min-aspect-ratio: 4/3) and (max-width: 950px), (max-height: 479.9px) and (min-aspect-ratio: 1.0001) and (max-width: 950px) {
   .ouvre-son { display: inline-flex; position: absolute; left: var(--m); top: 50%; translate: 0 -50%; padding: 12px 20px 12px 0; }
+}
+
+
+/* ---- The home: jewels a little smaller, with more air around them. */
+.seuil .heros { --echelle: .88; --assise: .4; }
+
+/* The garden keeps its dark ground whatever the window. */
+html.nuit { background: #000; }
+.nuit .feuille { background: #000; box-shadow: 0 -64px 0 #000, 0 280px 0 #000; }
+
+/* ---- The catalogue. The pictures, the names, the prices and the materials of a row each stand on one line. */
+.tuiles { row-gap: 0; }
+.tuiles > li { margin-bottom: calc(var(--u) * 2.6); }
+.tuiles > li { display: grid; grid-row: span 4; grid-template-rows: subgrid; row-gap: 0; }
+.tuiles .tuile { display: grid; grid-row: span 4; grid-template-rows: subgrid; row-gap: 0; text-align: center; justify-items: center; }
+.tuiles .vues { width: 100%; }
+.tuiles .nom { margin-top: 2px; font-size: 18px; text-wrap: balance; }
+.tuiles .cout { margin-top: 4px; font-size: 16px; line-height: 24px; font-variant-numeric: lining-nums; }
+.tuiles .petit { margin-top: 4px; font-size: 14px; line-height: 19px; max-width: 30ch; text-wrap: balance; }
+
+/* ---- The jewel and its facts, side by side, then the next piece. */
+.fiche { align-items: center; }
+.fiche .objet { grid-column: l0 / l3; }
+.fiche .cadre { aspect-ratio: 1; max-height: 78svh; width: 100%; }
+.fiche .cadre img { object-fit: contain; }
+.fiche .detail { grid-column: l3 / l5; }
+.fiche .detail .titre { font-size: clamp(2.1rem, 3.6vw, 4.2rem); color: var(--teinte-nom, inherit); margin-bottom: calc(var(--u) * 1.2); }
+.fiche .detail dl { position: static; padding: 0; }
+.suivante .voisine { grid-column: l1 / l4; text-align: center; }
+.suivante .voisine .cadre { width: min(100%, 52svh); margin-inline: auto; }
+.suivante .voisine .nom { font-family: Thiers, Newsreader, serif; }
+.fiche dd { text-wrap: balance; }
+h1[tabindex="-1"] { outline: 0; }
+
+/* It builds itself when it is reached: the picture opens like a fan, the words follow one after the other. */
+@property --ouvre { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+.pret [data-nait] .cadre { --ouvre: 0deg; -webkit-mask-image: conic-gradient(from calc(0deg - var(--ouvre)) at 50% 92%, #000 calc(var(--ouvre) * 2), #0000 calc(var(--ouvre) * 2 + 3deg)); mask-image: conic-gradient(from calc(0deg - var(--ouvre)) at 50% 92%, #000 calc(var(--ouvre) * 2), #0000 calc(var(--ouvre) * 2 + 3deg)); transition: --ouvre 1.15s cubic-bezier(.3, .1, .2, 1); }
+.pret [data-nait].la .cadre { --ouvre: 180deg; }
+.pret [data-nait] :is(.detail > .titre, dt, dd, .voisine > .petit, .voisine > .nom) { opacity: 0; translate: 0 14px; transition: opacity .5s, translate .8s var(--net); }
+.pret [data-nait].la :is(.detail > .titre, dt, dd, .voisine > .petit, .voisine > .nom) { opacity: 1; translate: none; transition-delay: calc(.18s + var(--n, 0) * .07s); }
+
+@media (max-width: 899px) {
+  .tuiles { gap: 0 16px; }
+  .tuiles > li { margin-bottom: calc(var(--u) * 1.5); }
+  .tuiles .nom { font-size: 16px; line-height: 21px; }
+  .tuiles .cout { font-size: 15px; line-height: 21px; margin-top: 3px; }
+  .tuiles .petit { font-size: 13px; line-height: 17px; }
+  .fiche { row-gap: 8px; }
+  .fiche .objet, .fiche .detail { grid-column: l0 / l5; }
+  .fiche .detail { text-align: center; }
+  .fiche .detail .titre { margin-bottom: 18px; }
+  .fiche dd { margin-bottom: 16px; }
+  .fiche .achat { justify-content: center; }
+  .fiche .cadre { max-height: 46svh; }
+  .suivante .voisine { grid-column: l0 / l5; }
+  .suivante .voisine .cadre { width: 62%; }
+  .fiche.apres-feuille { padding-top: calc(var(--u) * 1.5); }
 }

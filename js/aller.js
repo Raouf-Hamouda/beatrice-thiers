@@ -1,6 +1,6 @@
 // From one page to another. The next page is fetched and prepared unseen, then takes the place of the one that is left through
 // a breath of white: the fans belong to the pages one scrolls through. When both show the same jewel, it stays, or goes to its place.
-import { develop, version } from './feuille.js?v=4dab24ed';
+import { develop, version } from './feuille.js?v=7173993a';
 
 const wait = ms => new Promise(r => setTimeout(r, ms)), pathOf = url => { const u = new URL(url, location.href); return u.pathname + u.search; };
 
@@ -40,8 +40,8 @@ export function createTravel(desk, mount) {
     here = path; next.classList.add('cachee', 'dessous'); old.after(next);
     const root = next.querySelector('[data-scenes]'), stage = root && desk.press && !desk.press.lost ? mount.stage(root, head) : null, jewel = root?.querySelector('.scene .bijou img')?.dataset.source;
     const same = stage && y === 0 && jewel && leaving?.items[leaving.current]?.src === jewel && leaving.view.getBoundingClientRect().top > -1;
-    if (stage) { stage.measure(true); await Promise.race([stage.prepare(0), wait(1600)]); }
-    else await Promise.race([Promise.all([document.fonts.ready, ...[...next.querySelectorAll('main img')].slice(0, 4).map(m => develop(m, Math.min(devicePixelRatio || 1, 1.5)))]), wait(1200)]);
+    if (stage) { stage.measure(true); await Promise.race([stage.prepare(0), wait(700)]); }
+    else await Promise.race([Promise.all([document.fonts.ready, ...[...next.querySelectorAll('main img')].slice(0, 4).map(m => develop(m, Math.min(devicePixelRatio || 1, 1.5)))]), wait(350)]);
     // The menu stays up while the next page takes its place behind it, then lets it be seen. Otherwise the page goes into the white,
     // and the next one comes out of it. The jewel of a tile remains, and goes to its place.
     if (doc.documentElement.lang !== document.documentElement.lang) await desk.menu.close();
@@ -49,7 +49,7 @@ export function createTravel(desk, mount) {
     if (!hidden && !same) {
       const frame = stage && jewel && tile?.querySelector('.cadre'), box = frame?.getBoundingClientRect(), seen = frame?.querySelector('img');
       if (seen?.currentSrc?.includes(`${jewel}-tuile`)) { const c = Object.assign(new Image(), { src: seen.currentSrc, className: 'emporte' }); c.style.cssText = `left:${box.left}px;top:${box.top}px;width:${box.width}px;height:${box.height}px`; document.body.append(c); flight = { from: [box.left, box.top, box.width], copy: c }; }
-      old.classList.add('efface'); await wait(170);
+      old.classList.add('efface'); await wait(70);
     }
     leaving?.leave(); live.leave(); dressHead(doc); next.classList.remove('dessous'); old.remove(); scrollTo({ top: y, behavior: 'instant' });
     if (y) await new Promise(requestAnimationFrame);
@@ -59,6 +59,7 @@ export function createTravel(desk, mount) {
     live = mount(next, stage); desk.tidy();
     document.documentElement.classList.remove('attente'); busy = false;
     const title = next.querySelector('h1'); if (title && push) { title.tabIndex = -1; title.focus({ preventScroll: true }); }
+    setTimeout(ahead, 600);
     if (wanted) { const [u, o] = wanted; wanted = null; if (pathOf(u) !== here) go(u, o); }
   }
 
@@ -70,5 +71,11 @@ export function createTravel(desk, mount) {
   });
   addEventListener('popstate', e => { if (pathOf(location.href) !== here) go(location.href, { push: false, y: e.state?.y || 0 }); });
   for (const type of ['pointerover', 'touchstart', 'focusin']) document.addEventListener(type, e => { const a = e.target.closest?.('a[href]'); if (a && a.origin === location.origin && !a.target && !/\.\w+$/.test(a.pathname) && pathOf(a.href) !== here) foresee(pathOf(a.href)); }, { passive: true });
-  return { start(first) { live = first; } };
+  // The pages this one leads to are fetched once it is quiet, the other language first: a link then answers at once.
+  function ahead() {
+    if (navigator.connection?.saveData) return;
+    const links = [...new Set([...head.querySelectorAll('a[hreflang], .nav a, .menu a'), ...document.querySelectorAll('.page a')].filter(a => a.origin === location.origin && !a.target && !a.matches('[data-achat]') && !/\.\w+$/.test(a.pathname)).map(a => pathOf(a.href)))].filter(p => p !== here && !pages.has(p));
+    (async () => { for (const p of links) { if (busy) return; await fetched(p).catch(() => {}); } })();
+  }
+  return { start(first) { live = first; setTimeout(ahead, 1200); } };
 }

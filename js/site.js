@@ -1,12 +1,12 @@
-import { createPress } from './pli.js?v=4dab24ed';
-import { AVIF, Stage, pace, reveal } from './feuille.js?v=4dab24ed';
-import { Garden, Voyage } from './voyage.js?v=4dab24ed';
-import { Views } from './vues.js?v=4dab24ed';
-import { createGuide } from './guide.js?v=4dab24ed';
-import { createLoupe } from './loupe.js?v=4dab24ed';
-import { cutStones } from './pierres.js?v=4dab24ed';
-import { createPurchase } from './achat.js?v=4dab24ed';
-import { createTravel } from './aller.js?v=4dab24ed';
+import { createPress } from './pli.js?v=7173993a';
+import { AVIF, Stage, pace, reveal } from './feuille.js?v=7173993a';
+import { Garden, Voyage } from './voyage.js?v=7173993a';
+import { Views } from './vues.js?v=7173993a';
+import { createGuide } from './guide.js?v=7173993a';
+import { createLoupe } from './loupe.js?v=7173993a';
+import { cutStones } from './pierres.js?v=7173993a';
+import { createPurchase } from './achat.js?v=7173993a';
+import { createTravel } from './aller.js?v=7173993a';
 
 const html = document.documentElement, head = document.querySelector('.tete'), still = matchMedia('(prefers-reduced-motion: reduce)');
 const store = (() => { try { sessionStorage.setItem('_', 1); return sessionStorage; } catch { return { getItem() {}, setItem() {} }; } })();
@@ -54,7 +54,7 @@ let harpsichord = null, playing = false;
 const onPluck = (scene, x) => harpsichord && harpsichord.ctx.state === 'running' && harpsichord.pluck(scene, x);
 const soundSigns = () => document.querySelectorAll('[data-son]').forEach(b => { b.setAttribute('aria-pressed', playing); b.setAttribute('aria-label', playing ? b.dataset.off : b.dataset.on); });
 async function sound(on, greet) {
-  if (on && !harpsichord) harpsichord = (await import( './son.js?v=4dab24ed')).createHarpsichord();
+  if (on && !harpsichord) harpsichord = (await import( './son.js?v=7173993a')).createHarpsichord();
   if (harpsichord) await (on ? harpsichord.ctx.resume() : harpsichord.ctx.suspend());
   if (on && greet) harpsichord.chord();
   playing = on; store.setItem('son', on ? 1 : 0); soundSigns();
@@ -101,6 +101,15 @@ function mount(page, stage) {
   if (still.matches) films.forEach(v => v.closest('.film').classList.add('arrete'));
   films.forEach(v => { if (!slides(v)) watch.observe(v); const b = v.closest('.film').querySelector('button'); b?.addEventListener('click', () => { if (v.ended) { left.add(v); return refresh(); } paused.has(v) ? paused.delete(v) : paused.add(v); refresh(); b.setAttribute('aria-label', paused.has(v) ? b.dataset.lecture : b.dataset.pause); }, { signal }); });
   stage?.root.addEventListener('scene', refresh, { signal });
+
+  // The end of a page builds itself when it is reached.
+  all('[data-nait]').forEach(s => { s.querySelectorAll('.detail > .titre, dt, dd, .voisine > .petit, .voisine > .nom').forEach((e, i) => e.style.setProperty('--n', i)); const e = eye(([x]) => { if (x.isIntersecting) { e.disconnect(); s.classList.add('la'); } }, { rootMargin: '0px 0px -22% 0px' }); e.observe(s); });
+  // On a phone the tile under the finger shows its other picture, without a press, and takes back the first one when the finger is elsewhere.
+  const tiles = all('.tuile'); let under = null;
+  if (tiles.length && matchMedia('(hover: none)').matches) for (const type of ['touchstart', 'touchmove']) page.addEventListener(type, e => {
+    const f = e.touches[0], t = document.elementFromPoint(f.clientX, f.clientY)?.closest('.tuile') || null;
+    if (t === under) return; under?.changeView?.(0); under = t; t?.changeView?.(1);
+  }, { passive: true, signal });
 
   const views = all('[data-vues]').map(f => new Views(f, signal)); createGuide(page, signal);
 

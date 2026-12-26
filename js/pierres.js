@@ -1,7 +1,8 @@
-// The purchase buttons are cut like an emerald: eight sides, three steps. Each facet is as light as it faces the lamp, and the lamp is the pointer.
-const NS = 'http://www.w3.org/2000/svg', CORNER = 13;
+// The purchase buttons are cut like an emerald: eight sides, a table and a crown, their edges drawn with a hairline. Each facet is as light as it faces the lamp, and the lamp is the pointer.
+const REST = .5;   // light on the facets when no pointer is near
+const NS = 'http://www.w3.org/2000/svg', CORNER = 11;
 const outline = inset => { const k = CORNER - inset * .586; return (w, h) => [[inset + k, inset], [w - inset - k, inset], [w - inset, inset + k], [w - inset, h - inset - k], [w - inset - k, h - inset], [inset + k, h - inset], [inset, h - inset - k], [inset, inset + k]]; };
-const STEPS = [0, 3.5, 8.5].map(outline), R = Math.SQRT1_2, SIDES = [[0, -1], [R, -R], [1, 0], [R, R], [0, 1], [-R, R], [-1, 0], [-R, -R]];
+const STEPS = [0, 5].map(outline), R = Math.SQRT1_2, SIDES = [[0, -1], [R, -R], [1, 0], [R, R], [0, 1], [-R, R], [-1, 0], [-R, -R]];
 
 function light(button, x, y, force) {
   [...button.querySelectorAll('polygon')].forEach((p, n) => {
@@ -17,13 +18,14 @@ function cut(button) {
   let svg = button.querySelector('svg.taille');
   if (!svg) {
     svg = document.createElementNS(NS, 'svg'); svg.setAttribute('class', 'taille'); svg.setAttribute('aria-hidden', 'true');
-    for (let i = 0; i < 16; i++) svg.append(document.createElementNS(NS, 'polygon'));
+    for (let i = 0; i < 8; i++) svg.append(document.createElementNS(NS, 'polygon')); svg.append(document.createElementNS(NS, 'path'));
     button.append(svg);
   }
   const rings = STEPS.map(f => f(w, h));
   svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
-  [...svg.children].forEach((p, n) => { const r = n >> 3, i = n % 8, j = (i + 1) % 8; p.setAttribute('points', [rings[r][i], rings[r][j], rings[r + 1][j], rings[r + 1][i]].map(q => q.map(v => v.toFixed(2)).join()).join(' ')); });
-  light(button, -.42, -.9, .14);
+  [...svg.querySelectorAll('polygon')].forEach((p, n) => { const r = n >> 3, i = n % 8, j = (i + 1) % 8; p.setAttribute('points', [rings[r][i], rings[r][j], rings[r + 1][j], rings[r + 1][i]].map(q => q.map(v => v.toFixed(2)).join()).join(' ')); });
+  svg.querySelector('path').setAttribute('d', `M${rings[1].map(q => q.map(v => v.toFixed(2)).join(' ')).join('L')}Z` + rings[0].map((q, i) => `M${q.map(v => v.toFixed(2)).join(' ')}L${rings[1][i].map(v => v.toFixed(2)).join(' ')}`).join(''));
+  light(button, -.42, -.9, REST);
 }
 
 export function cutStones(buttons, signal) {
@@ -39,8 +41,8 @@ export function cutStones(buttons, signal) {
       for (const b of buttons) {
         const r = b.getBoundingClientRect(), dx = e.clientX - r.left - r.width / 2, dy = e.clientY - r.top - r.height / 2;
         const near = Math.max(0, 1 - Math.hypot(Math.max(0, Math.abs(dx) - r.width / 2), Math.max(0, Math.abs(dy) - r.height / 2)) / 190);
-        if (near) { b.lit = true; const x = dx / (r.width / 2 + 30), y = dy / (r.height / 2 + 30), l = Math.hypot(x, y) || 1; light(b, x / l, y / l, .14 + .86 * near * near * Math.min(1, l * 2.4)); }
-        else if (b.lit) { b.lit = false; light(b, -.42, -.9, .14); }
+        if (near) { b.lit = true; const x = dx / (r.width / 2 + 30), y = dy / (r.height / 2 + 30), l = Math.hypot(x, y) || 1; light(b, x / l, y / l, REST + (1 - REST) * near * near * Math.min(1, l * 2.4)); }
+        else if (b.lit) { b.lit = false; light(b, -.42, -.9, REST); }
       }
     });
   }, { passive: true, signal });
@@ -51,9 +53,11 @@ export function cutStones(buttons, signal) {
 export function drawStone(ctx, button, x, y, w, h) {
   const path = points => { ctx.beginPath(); points.forEach(([a, b], i) => ctx[i ? 'lineTo' : 'moveTo'](x + a, y + b)); ctx.closePath(); };
   ctx.fillStyle = getComputedStyle(button).getPropertyValue('--pierre'); path(STEPS[0](w, h)); ctx.fill();
+  const deep = ctx.createLinearGradient(0, y, 0, y + h); deep.addColorStop(0, '#ffffff1f'); deep.addColorStop(.46, '#ffffff00'); deep.addColorStop(1, '#00000024'); ctx.fillStyle = deep; ctx.fill();
   for (const p of button.querySelectorAll('polygon')) {
     ctx.globalAlpha = +p.getAttribute('fill-opacity'); ctx.fillStyle = p.getAttribute('fill');
     path(p.getAttribute('points').split(' ').map(q => q.split(',').map(Number))); ctx.fill();
   }
+  const edges = button.querySelector('.taille path'); if (edges) { ctx.save(); ctx.translate(x, y); ctx.globalAlpha = .34; ctx.lineWidth = .75; ctx.strokeStyle = getComputedStyle(edges).stroke; ctx.stroke(new Path2D(edges.getAttribute('d'))); ctx.restore(); }
   ctx.globalAlpha = 1;
 }

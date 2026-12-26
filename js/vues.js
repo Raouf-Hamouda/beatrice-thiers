@@ -23,12 +23,13 @@ export class Views {
 
   // The second picture of the tiles in the window is fetched as soon as one of them is pointed at.
   follow(link) {
-    if (!matchMedia('(hover: hover)').matches) return;
     const turn = async i => {
       this.at = i; const m = this.images[i]; if (!m) return;
       if (i) { document.querySelectorAll('[data-vues=survol]').forEach(f => { const r = f.getBoundingClientRect(); if (r.bottom > 0 && r.top < innerHeight) f.classList.add('eveillee'); }); await m.decode().catch(() => {}); }
       if (this.at === i) this.images.forEach((x, j) => x.classList.toggle('vue', j === i));
     };
+    link.changeView = i => { if (this.at !== i) turn(i); };
+    if (!matchMedia('(hover: hover)').matches) return;
     for (const [type, i] of [['pointerenter', 1], ['focus', 1], ['pointerleave', 0], ['blur', 0], ['click', 0]]) link.addEventListener(type, () => turn(i));
   }
 }
