@@ -612,8 +612,13 @@ html, body { overscroll-behavior-y: none; }
 @media (max-aspect-ratio: 1/1), (max-width: 899px) and (max-aspect-ratio: 4/3) and (min-height: 480px) {
   :root { --page: max(100lvh, 300px); --bas: calc(100lvh - 100svh); }
   .feuille { scroll-padding-bottom: var(--bas); }
-  .scenes.nuit { background: #111611; }
-  .tete { top: 7px; height: calc(var(--tete) - 7px); background: none; transition: transform .5s var(--net), display .5s allow-discrete; }
+  /* A page that stays carries its own first and last colour on behind both edges, and the ground of the window follows: the garden is dark up to the clock. */
+  .scenes { overflow: clip; }
+  .plis .feuille { box-shadow: 0 -64px 0 #fff, 0 280px 0 #fff; transition: background-color .25s linear, box-shadow .25s linear; }
+  html { transition: background-color .25s linear; }
+  html.nuit { background: #000000; }
+  .nuit .feuille { background: #000000; box-shadow: 0 -64px 0 #000000, 0 280px 0 #000; }
+  .tete { top: 7px; height: calc(var(--tete) - 7px); transition: transform .5s var(--net), display .5s allow-discrete; }
   .tete::before { content: ""; position: absolute; z-index: -1; inset: -7px 0 0; background: #fff; }
   .plis.sur-feuille:not(.hors-feuille) .tete::before { opacity: 0; }
   .tete.cache:not(:has(:focus-visible, dialog[open])) { transform: translateY(-130%); display: none; }

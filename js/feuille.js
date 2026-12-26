@@ -1,8 +1,8 @@
 // A stage is a pile of pages. The jewel of a page stands in front of the paper and never folds; name and words are
 // printed on the paper. Scrolling makes the moth of the page open its wings: they are the next page, and carry its jewel.
-import { drawStone } from './pierres.js?v=34b8e9f8';
-import { Moth, SIZE } from './papillon.js?v=34b8e9f8';
-import { GOLD, ROSE_GOLD, WHITE_GOLD, clamp, fanFor, flatten, hourLight, mix, smooth } from './pli.js?v=34b8e9f8';
+import { drawStone } from './pierres.js?v=aafb9f53';
+import { Moth, SIZE } from './papillon.js?v=aafb9f53';
+import { GOLD, ROSE_GOLD, WHITE_GOLD, clamp, fanFor, flatten, hourLight, mix, smooth } from './pli.js?v=aafb9f53';
 
 const METALS = { or: GOLD, blanc: WHITE_GOLD, rose: ROSE_GOLD }, SEED = .042;   // the jewel between the wings of the moth, before it grows
 const PIXELS = 7e6;   // the drawing is as fine as the screen, up to this many pixels; less without a graphics card
@@ -165,7 +165,10 @@ export class Stage {
     let wait; this.sizes = new ResizeObserver(() => { clearTimeout(wait); wait = setTimeout(() => this.measure(), 90); }); this.sizes.observe(this.view);
   }
 
-  leave() { this.gone = true; this.desk.stages.delete(this); this.bin.abort(); this.sizes.disconnect(); clearTimeout(this.later); for (const t of [...this.prints.values(), this.frozen, this.night, this.reel]) this.press.forget(t); this.prints.clear(); this.frozen = null; }
+  // The garden is dark up to the clock and down to the foot of the glass.
+  dark(on) { if (this.night_ === on) return; this.night_ = on; document.documentElement.classList.toggle('nuit', on); document.querySelector('meta[name=theme-color]')?.setAttribute('content', on ? '#000000' : '#ffffff'); }
+
+  leave() { if (this.voyage) this.dark(false); this.gone = true; this.desk.stages.delete(this); this.bin.abort(); this.sizes.disconnect(); clearTimeout(this.later); for (const t of [...this.prints.values(), this.frozen, this.night, this.reel]) this.press.forget(t); this.prints.clear(); this.frozen = null; }
 
   measure(force) {
     const w = this.view.clientWidth, h = this.view.clientHeight;
@@ -466,7 +469,7 @@ export class Stage {
     // Once the page is there the scrollbar joins it, unseen: the next gesture starts from the page itself.
     if (idle && this.shown === goal && Math.abs(place - goal) > .002) this.goTo(goal);
     if (Math.round(this.shown) !== this.nearest) this.load();
-    this.voyage?.threshold(this.shown < .5); if (this.voyage) this.root.classList.toggle('nuit', this.shown > .6 && this.shown < 1.5);
+    this.voyage?.threshold(this.shown < .5); if (this.voyage) this.dark(this.shown > .45 && this.shown < 1.5);
     const base = Math.min(Math.floor(this.shown), this.scenes.length - 1), f = this.shown - base, t = clamp((f - .06) / .88);
     const box = this.view.getBoundingClientRect(), seen = box.bottom > 0 && box.top < innerHeight && !document.hidden;
     this.onLeave?.(box.top < -1);
