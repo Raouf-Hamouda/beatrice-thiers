@@ -1,6 +1,6 @@
 // The end of her film. A butterfly of folded paper crosses the night, flaps, glides, slows down over the middle of the page,
 // and its wings unfold until they are the lines of her emblem. Every pleat is a small plane in space, with its own light.
-import { clamp, mix, smooth } from './pli.js?v=78dbe315';
+import { clamp, mix, smooth } from './pli.js?v=0ca84380';
 
 // A wing is made of three leaves. Each has its angles (degrees above the horizontal), its reach, and the triangle of the emblem
 // it becomes: point, two ends, strength of the line. Units are those of the emblem.

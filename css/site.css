@@ -312,7 +312,7 @@ figure.vues picture { flex: 0 0 100%; min-width: 0; height: 100%; scroll-snap-al
 [data-vues=survol]:not(.eveillee) picture + picture { display: none; }
 .choix { display: flex; flex-wrap: wrap; gap: 0 27px; margin-top: 13px; }
 .choix button { position: relative; line-height: var(--u); padding: 4px 0; color: var(--gris); transition: color .3s; }
-.choix button::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: currentColor; transform: scaleX(0); transform-origin: left; transition: transform .7s var(--net); }
+.choix button::after { content: ""; position: absolute; left: 0; right: 0; bottom: 3px; height: 1px; background: currentColor; transform: scaleX(0); transform-origin: left; transition: transform .7s var(--net); }
 .choix button[aria-pressed=true], .choix button:hover { color: var(--encre); }
 .choix button[aria-pressed=true]::after { transform: scaleX(1); }
 
@@ -557,8 +557,10 @@ html:has(dialog:is(.ouvert, .part)) .ouvre-menu { opacity: 0; transition: opacit
   /* The ground is plain: the film can be wider than the window, and the night goes on above and below it. */
   .finale { height: min(122vw, 88svh); }
   .finale .embleme { width: min(74vw, 58svh); }
-  .reels { margin-inline: 0; padding-inline: var(--m); display: flex; gap: 10px; overflow: auto hidden; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scroll-padding-inline: var(--m); scrollbar-width: none; }
-  .reels li { flex: none; width: min(62vw, 300px); scroll-snap-align: start; }
+  .reels { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 18px 8px; }
+  .reels li { grid-column: span 2; }
+  .reels li:nth-child(-n + 2) { grid-column: span 3; }
+  .reels li:nth-child(n + 3) .petit { font-size: 13px; line-height: 17px; }
   .entete { padding-top: calc(var(--tete) + var(--u) * 2); padding-bottom: calc(var(--u) * 2); }
   .tuiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: calc(var(--u) * 1.6) 12px; }
   .fiche { row-gap: calc(var(--u) * 3); }
@@ -738,3 +740,13 @@ h1[tabindex="-1"] { outline: 0; }
 
 /* The drawing that builds itself lies over its picture. */
 .trace { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+
+/* Her emblem has just drawn itself at the end of the home: the foot of that page does not repeat it. */
+.page:has(.finale) .sceau { display: none; }
+@media (max-width: 899px) {
+  /* The last jewel of an odd list stands in the middle. */
+  .tuiles > li:last-child:nth-child(odd) { grid-column: 1 / -1; width: calc(50% - 8px); justify-self: center; }
+  .pied { padding-top: calc(var(--u) * 2.4); row-gap: calc(var(--u) * 1.2); }
+  .sceau { padding-top: calc(var(--u) * 1.6); }
+  .suivante.bloc { padding-bottom: calc(var(--u) * 2); }
+}

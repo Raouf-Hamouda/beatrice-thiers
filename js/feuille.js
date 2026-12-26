@@ -1,8 +1,8 @@
 // A stage is a pile of pages. The jewel of a page stands in front of the paper and never folds; name and words are
 // printed on the paper. Scrolling makes the moth of the page open its wings: they are the next page, and carry its jewel.
-import { drawStone } from './pierres.js?v=78dbe315';
-import { Moth, SIZE } from './papillon.js?v=78dbe315';
-import { GOLD, ROSE_GOLD, WHITE_GOLD, clamp, fanFor, flatten, hourLight, mix, smooth } from './pli.js?v=78dbe315';
+import { drawStone } from './pierres.js?v=0ca84380';
+import { Moth, SIZE } from './papillon.js?v=0ca84380';
+import { GOLD, ROSE_GOLD, WHITE_GOLD, clamp, fanFor, flatten, hourLight, mix, smooth } from './pli.js?v=0ca84380';
 
 const METALS = { or: GOLD, blanc: WHITE_GOLD, rose: ROSE_GOLD }, SEED = .042;   // the jewel between the wings of the moth, before it grows
 const PIXELS = 7e6;   // the drawing is as fine as the screen, up to this many pixels; less without a graphics card
@@ -187,7 +187,6 @@ export class Stage {
       if (jewel) {
         s.jewel = box(jewel.closest('figure').getBoundingClientRect()); s.src = jewel.dataset.source; s.fire = jewel.dataset.eclat; s.shade = jewel.dataset.ombre; s.need = Math.max(s.jewel[2], s.jewel[3]) * this.fine; s.heart = on(s.jewel, jewel.dataset.coeur);
         // The strip of the name falls on whole pixels, or its letters would be blurred.
-        s.sparks = this.voyage ? null : jewel.dataset.etincelles?.split(', ').map(p => on(s.jewel, p));
         const name = el.querySelector('.lettres').getBoundingClientRect(), tall = parseFloat(getComputedStyle(el.querySelector('.ligne')).fontSize); s.band = [0, Math.max(0, Math.floor(name.top - o.top - tall * .36)), w, Math.ceil(name.height + tall * .58)]; s.perch = on(s.jewel, jewel.dataset.perchoir);
         const next = el.querySelector('.envol'); if (next) next.style.cssText = `left:${s.perch[0]}px;top:${s.perch[1] - 10}px`;
       } else { s.heart = [w / 2, h * 1.02]; s.perch = [w / 2, h - 40 - low]; }
@@ -442,28 +441,16 @@ export class Stage {
 
   wake() { if (!this.running && !this.gone) { this.running = true; this.before = performance.now(); requestAnimationFrame(t => this.tick(t)); } }
 
-  // As in her film, sparks leave the moth and come one by one to set the diamonds of the ring.
-  spark(s, age) {
-    const { press } = this; this.star ||= press.texture((() => { const c = document.createElement('canvas'), x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32); c.width = c.height = 64; g.addColorStop(0, '#fff'); g.addColorStop(.12, 'rgba(255,250,236,.95)'); g.addColorStop(.3, 'rgba(255,232,190,.35)'); g.addColorStop(1, 'rgba(255,232,190,0)'); x.fillStyle = g; x.beginPath(); for (let i = 0; i < 8; i++) { const r = i % 2 ? 7 : 32, a = i * Math.PI / 4; x.lineTo(32 + r * Math.cos(a), 32 + r * Math.sin(a)); } x.fill(); return c; })());
-    s.sparks.forEach(([x, y], k) => {
-      const t = (age - 250 - k * 170) / 780; if (t <= 0 || t > 1.7) return;
-      const u = smooth(0, 1, t), arc = Math.sin(Math.PI * u) * (46 + 9 * (k % 3)), px = mix(s.perch[0], x, u) - arc * .4, py = mix(s.perch[1], y, u) - arc, set = clamp((t - 1) / .7), size = t < 1 ? 13 + 5 * Math.sin(t * 22 + k) : 58 * Math.sin(Math.PI * Math.sqrt(set));
-      press.layer(this.star, [px - size / 2, py - size / 2, size, size], { veil: t < 1 ? 1 : 1 - set * set });
-    });
-  }
-
   // Small lives of a page at rest: the wings of the moth, and the garden behind the opening of the ring.
   breathe(i, now) {
     const s = this.items[i], { press } = this, last = i === this.scenes.length - 1, garden = this.night_(i);
     if (garden) { press.begin(this.w, this.h, this.quick * pace.fine); return this.voyage.draw(0, now, i); }
     const spots = [], cue = s.jewel && !last; if (cue) spots.push([s.perch[0] - 62, s.perch[1] - 58, 124, 112]);
     if (this.garden && i === 0) spots.push(this.garden.opening());
-    const age = now - this.arrived, sparks = s.sparks && age < 2900; if (sparks) { const xs = [s.perch[0], ...s.sparks.map(p => p[0])], ys = [s.perch[1], ...s.sparks.map(p => p[1])], l = Math.min(...xs) - 80, t = Math.min(...ys) - 80; spots.unshift([l, t, Math.max(...xs) - l + 80, Math.max(...ys) - t + 60]); }
     press.begin(this.w, this.h, this.fine, { clear: false });
     for (const [n, spot] of spots.entries()) {
       press.only(...spot); this.still(i, { now });
-      if (sparks && n === 0) this.spark(s, age);
-      if (cue && n === (sparks ? 1 : 0)) { this.moth.draw(press, s.perch, now, { size: this.w < 700 ? 30 : SIZE, light: this.light, metal: this.items[i + 1].metal }); if (!(this.voyage && i === 0)) this.dress(i + 1, { k: SEED, at: s.perch, now, only: 'jewel' }); }
+      if (cue && n === 0) { this.moth.draw(press, s.perch, now, { size: this.w < 700 ? 30 : SIZE, light: this.light, metal: this.items[i + 1].metal }); if (!(this.voyage && i === 0)) this.dress(i + 1, { k: SEED, at: s.perch, now, only: 'jewel' }); }
     }
   }
 
