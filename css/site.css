@@ -644,7 +644,9 @@ html, body { overscroll-behavior-y: none; }
 
 
 /* ---- The home: jewels a little smaller, with more air around them. */
-.seuil .heros { --echelle: .88; --assise: .4; }
+.scenes:has(.sc-mur) .heros { --echelle: .88; --assise: .4; }
+/* A wide ring takes no more of the page than a tall one: about the same surface for all. */
+@media (min-width: 900px) { .scenes:has(.sc-mur) .heros:not(.pend) { --lh: min(var(--place) * var(--taille) * .88, var(--room) / var(--r) * .88, var(--place) * .84 / var(--rr, 1)); } }
 
 /* The garden keeps its dark ground whatever the window. */
 html.nuit { background: #000; }

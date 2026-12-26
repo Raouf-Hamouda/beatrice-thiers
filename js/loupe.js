@@ -1,5 +1,5 @@
 // A close look: the picture grows from its place on the page, follows the pointer, and goes back to its place. A cross leaves it.
-import { fileFor, placed, shape } from './feuille.js?v=0590ca88';
+import { fileFor, placed, shape } from './feuille.js?v=02a1ab2d';
 
 export function createLoupe(dialog) {
   const image = dialog.querySelector('img'), still = matchMedia('(prefers-reduced-motion: reduce)'), sharp = () => Math.min(devicePixelRatio || 1, 2);
