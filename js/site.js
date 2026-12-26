@@ -1,12 +1,12 @@
-import { createPress } from './pli.js?v=581ff99f';
-import { AVIF, Stage, pace, reveal } from './feuille.js?v=581ff99f';
-import { Garden, Voyage } from './voyage.js?v=581ff99f';
-import { Views } from './vues.js?v=581ff99f';
-import { createGuide } from './guide.js?v=581ff99f';
-import { createLoupe } from './loupe.js?v=581ff99f';
-import { cutStones } from './pierres.js?v=581ff99f';
-import { createPurchase } from './achat.js?v=581ff99f';
-import { createTravel } from './aller.js?v=581ff99f';
+import { createPress } from './pli.js?v=8f9a91a5';
+import { AVIF, Stage, pace, reveal } from './feuille.js?v=8f9a91a5';
+import { Garden, Voyage } from './voyage.js?v=8f9a91a5';
+import { Views } from './vues.js?v=8f9a91a5';
+import { createGuide } from './guide.js?v=8f9a91a5';
+import { createLoupe } from './loupe.js?v=8f9a91a5';
+import { cutStones } from './pierres.js?v=8f9a91a5';
+import { createPurchase } from './achat.js?v=8f9a91a5';
+import { createTravel } from './aller.js?v=8f9a91a5';
 
 const html = document.documentElement, head = document.querySelector('.tete'), still = matchMedia('(prefers-reduced-motion: reduce)');
 const store = (() => { try { sessionStorage.setItem('_', 1); return sessionStorage; } catch { return { getItem() {}, setItem() {} }; } })();
@@ -54,7 +54,7 @@ let harpsichord = null, playing = false;
 const onPluck = (scene, x) => harpsichord && harpsichord.ctx.state === 'running' && harpsichord.pluck(scene, x);
 const soundSigns = () => document.querySelectorAll('[data-son]').forEach(b => { b.setAttribute('aria-pressed', playing); b.setAttribute('aria-label', playing ? b.dataset.off : b.dataset.on); });
 async function sound(on, greet) {
-  if (on && !harpsichord) harpsichord = (await import( './son.js?v=581ff99f')).createHarpsichord();
+  if (on && !harpsichord) harpsichord = (await import( './son.js?v=8f9a91a5')).createHarpsichord();
   if (harpsichord) await (on ? harpsichord.ctx.resume() : harpsichord.ctx.suspend());
   if (on && greet) harpsichord.chord();
   playing = on; store.setItem('son', on ? 1 : 0); soundSigns();
@@ -75,18 +75,26 @@ function mount(page, stage) {
 
   // A film starts by itself when it is reached, from its first image, and rests as soon as it is left. A click pauses or resumes it.
   // The one that ends stays on its last image until it is reached again.
-  const films = all('video'), visible = new Set(), left = new Set(), paused = new Set(still.matches ? films : []);
+  // Those of the row that slides are fetched before it is reached, start before they come into view, and go on where they were.
+  // They hold still while the row slides: a browser that plays films gives the finger only half its images.
+  const films = all('video'), row = page.querySelector('.reels'), slides = v => !!row?.contains(v), visible = new Set(), beside = new Set(), left = new Set(), paused = new Set(still.matches ? films : []);
   const refresh = () => films.forEach(v => {
-    const scene = v.closest('.plis .feuille > .scene'), here = visible.has(v) && (!scene || scene.classList.contains('visible'));
+    const scene = v.closest('.plis .feuille > .scene'), here = (slides(v) ? row.here && !row.moves && beside.has(v) : visible.has(v)) && (!scene || scene.classList.contains('visible'));
     if (!here) { left.add(v); v.pause(); } else if (paused.has(v)) v.pause();
     else if (v.paused) {
-      if (left.delete(v) && v.readyState) v.currentTime = 0; else if (v.ended) return;
+      if (left.delete(v) && v.readyState && !slides(v)) v.currentTime = 0; else if (v.ended) return;
       v.play().then(() => v.classList.add('joue')).catch(e => e.name === 'NotAllowedError' && v.closest('.film').classList.add('arrete'));
     }
   });
   const watch = eye(list => { list.forEach(({ target: v, intersectionRatio: r }) => { if (r >= (v.loop ? .15 : .45)) visible.add(v); else if (r < .15) visible.delete(v); }); refresh(); }, { threshold: [0, .15, .45] });
+  if (row) {
+    const near = eye(([e]) => { if (e.isIntersecting) { near.disconnect(); if (!still.matches) row.querySelectorAll('video').forEach(v => { v.preload = 'auto'; v.load(); }); } }, { rootMargin: '120% 0px' }); near.observe(row);
+    eye(([e]) => { row.here = e.isIntersecting; refresh(); }, { rootMargin: '10% 0px' }).observe(row);
+    let rest; row.addEventListener('scroll', () => { clearTimeout(rest); rest = setTimeout(() => { row.moves = false; if (!signal.aborted) refresh(); }, 140); if (!row.moves) { row.moves = true; refresh(); } }, { passive: true, signal });
+    const neighbours = eye(list => { list.forEach(e => e.isIntersecting ? beside.add(e.target) : beside.delete(e.target)); refresh(); }, { root: row, rootMargin: '0px 75%' }); row.querySelectorAll('video').forEach(v => neighbours.observe(v));
+  }
   if (still.matches) films.forEach(v => v.closest('.film').classList.add('arrete'));
-  films.forEach(v => { watch.observe(v); const b = v.closest('.film').querySelector('button'); b?.addEventListener('click', () => { if (v.ended) { left.add(v); return refresh(); } paused.has(v) ? paused.delete(v) : paused.add(v); refresh(); b.setAttribute('aria-label', paused.has(v) ? b.dataset.lecture : b.dataset.pause); }, { signal }); });
+  films.forEach(v => { if (!slides(v)) watch.observe(v); const b = v.closest('.film').querySelector('button'); b?.addEventListener('click', () => { if (v.ended) { left.add(v); return refresh(); } paused.has(v) ? paused.delete(v) : paused.add(v); refresh(); b.setAttribute('aria-label', paused.has(v) ? b.dataset.lecture : b.dataset.pause); }, { signal }); });
   stage?.root.addEventListener('scene', refresh, { signal });
 
   const views = all('[data-vues]').map(f => new Views(f, signal)); createGuide(page, signal);
