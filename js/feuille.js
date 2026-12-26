@@ -1,8 +1,8 @@
 // A stage is a pile of pages. The jewel of a page stands in front of the paper and never folds; name and words are
 // printed on the paper. Scrolling makes the moth of the page open its wings: they are the next page, and carry its jewel.
-import { drawStone } from './pierres.js?v=8f9a91a5';
-import { Moth, SIZE } from './papillon.js?v=8f9a91a5';
-import { GOLD, ROSE_GOLD, WHITE_GOLD, clamp, fanFor, flatten, hourLight, mix, smooth } from './pli.js?v=8f9a91a5';
+import { drawStone } from './pierres.js?v=c2e5c749';
+import { Moth, SIZE } from './papillon.js?v=c2e5c749';
+import { GOLD, ROSE_GOLD, WHITE_GOLD, clamp, fanFor, flatten, hourLight, mix, smooth } from './pli.js?v=c2e5c749';
 
 const METALS = { or: GOLD, blanc: WHITE_GOLD, rose: ROSE_GOLD }, SEED = .042;   // the jewel between the wings of the moth, before it grows
 const PIXELS = 7e6;   // the drawing is as fine as the screen, up to this many pixels; less without a graphics card
@@ -10,11 +10,12 @@ const SOFT_PIXELS = 2.9e6;
 
 // Finesse of the drawing while things move; at rest it is always full. It goes down by itself when the machine is busy,
 // quickly if it is very late, and comes back when it breathes again. `tired` counts how often even the coarsest drawing came late.
-const LEAST = .42;
+const LEAST = devicePixelRatio > 2 ? .8 : .42;   // on a phone the letters must stay sharp under the finger
 export const pace = {
   fine: 1, most: 1, slow: 0, fast: 0, tired: 0,
   soften() { this.most = .62; this.fine = .5; },   // no graphics card
   frame(dt) {
+    if (dt > 30 && dt < 37) return;   // half the images, evenly: a phone that saves its battery, not one that is late
     if (dt > 26 && dt < 1000) {
       this.fast = 0; this.slow += dt > 45 ? 2 : 1;
       if (this.slow > 4) { if (this.fine === LEAST) this.tired++; this.fine = Math.max(LEAST, this.fine * (dt > 45 ? .62 : .8)); this.slow = 0; }
@@ -24,7 +25,7 @@ export const pace = {
 const APART = 1500;    // no fan opens within this time of another
 const FAN = 950, SLIDE = 420, JOURNEY = 1250;   // the least time a fan, a plain slide and the way into the ring take, however brisk the gesture
 const AWAKE = 20000;   // how long the small lives of a page at rest go on after the last gesture
-const finest = (w, h, pixels) => Math.min(devicePixelRatio || 1, 2, Math.sqrt(pixels / (w * h)));
+const finest = (w, h, pixels) => Math.min(devicePixelRatio || 1, 3, Math.sqrt(pixels / (w * h)));
 
 // Whether this browser reads AVIF, the light format of the pictures.
 export const AVIF = await (async () => { try { const i = new Image(); i.src = 'data:image/avif;base64,AAAAIGZ0eXBhdmlmAAAAAGF2aWZtaWYxbWlhZk1BMUIAAADrbWV0YQAAAAAAAAAhaGRscgAAAAAAAAAAcGljdAAAAAAAAAAAAAAAAAAAAAAOcGl0bQAAAAAAAQAAAB5pbG9jAAAAAEQAAAEAAQAAAAEAAAETAAAAIQAAAChpaW5mAAAAAAABAAAAGmluZmUCAAAAAAEAAGF2MDFDb2xvcgAAAABqaXBycAAAAEtpcGNvAAAAFGlzcGUAAAAAAAAAAQAAAAEAAAAQcGl4aQAAAAADCAgIAAAADGF2MUOBAAwAAAAAE2NvbHJuY2x4AAEADQAGgAAAABdpcG1hAAAAAAAAAAEAAQQBAoMEAAAAKW1kYXQSAAoIGAAGiAhoNCAyExxHh4Xd0000wsAAAJA1jjx9F1A='; await i.decode(); return true; } catch { return false; } })();
@@ -171,6 +172,7 @@ export class Stage {
     if (!w || (!force && w === this.w && h === this.h)) return;
     this.w = w; this.h = h; this.settled = undefined;
     this.quick = finest(w, h, this.press.soft ? SOFT_PIXELS : PIXELS); this.fine = this.press.fine = this.press.soft ? this.quick * pace.most : this.quick;
+    const low = parseFloat(getComputedStyle(this.view).scrollPaddingBottom) || 0;   // what the bar of the browser can cover
     const o = this.view.getBoundingClientRect(), box = r => [r.left - o.left, r.top - o.top, r.width, r.height], on = ([x, y, wide, high], place) => { const [u, v] = place.split(' ').map(Number); return [x + u * wide, y + v * high]; };
     this.items = this.scenes.map(el => {
       const jewel = el.querySelector('.bijou img'), c = getComputedStyle(el), dark = c.getPropertyValue('--teinte').trim() || '#4b5468';
@@ -182,15 +184,15 @@ export class Stage {
         s.sparks = jewel.dataset.etincelles?.split(', ').map(p => on(s.jewel, p));
         const name = el.querySelector('.lettres').getBoundingClientRect(), tall = parseFloat(getComputedStyle(el.querySelector('.ligne')).fontSize); s.band = [0, Math.max(0, Math.floor(name.top - o.top - tall * .36)), w, Math.ceil(name.height + tall * .58)]; s.perch = on(s.jewel, jewel.dataset.perchoir);
         const next = el.querySelector('.envol'); if (next) next.style.cssText = `left:${s.perch[0]}px;top:${s.perch[1] - 10}px`;
-      } else { s.heart = [w / 2, h * 1.02]; s.perch = [w / 2, h - 40]; }
+      } else { s.heart = [w / 2, h * 1.02]; s.perch = [w / 2, h - 40 - low]; }
       // A jewel photographed on white stands in front of the paper as well: it comes with the moth and never folds.
       s.stands = [...el.querySelectorAll('figure:not(.bijou) img.blanc')].map(img => { const box = placed(img, img.getBoundingClientRect(), o); return { box, src: fileFor(img, box[2] * this.fine) }; });
       if (s.stands.length) { const [x, y, wide, high] = s.stands.reduce((a, b) => b.box[2] * b.box[3] > a[2] * a[3] ? b.box : a, [0, 0, 0, 0]); s.heart = [x + wide / 2, y + high / 2]; }
       s.fold = fanFor(w, h, s.heart);
       return s;
     });
-    this.words = [...this.head?.querySelectorAll('.nav a, .nav button, .ouvre-menu') || []].map(e => ({ e, r: e.getBoundingClientRect(), clear: e.classList.contains('clair') })).filter(x => x.r.width);
-    this.garden?.measure(); this.press.forget(this.night); this.night = null; this.brow = this.head?.getBoundingClientRect().height || 0;
+    this.words = [...this.head?.querySelectorAll('.nav a, .nav button, .ouvre-menu, .ouvre-son') || []].map(e => ({ e, r: e.getBoundingClientRect(), clear: e.classList.contains('clair') })).filter(x => x.r.width);
+    this.garden?.measure(); this.press.forget(this.night); this.night = null; this.brow = Math.max(0, this.head?.getBoundingClientRect().bottom || 0);
     for (const t of this.prints.values()) this.press.forget(t);
     this.prints.clear(); this.frozenOf = null; this.wake();
     if (this.opened) this.load();
@@ -464,7 +466,7 @@ export class Stage {
     // Once the page is there the scrollbar joins it, unseen: the next gesture starts from the page itself.
     if (idle && this.shown === goal && Math.abs(place - goal) > .002) this.goTo(goal);
     if (Math.round(this.shown) !== this.nearest) this.load();
-    this.voyage?.threshold(this.shown < .5);
+    this.voyage?.threshold(this.shown < .5); if (this.voyage) this.root.classList.toggle('nuit', this.shown > .6 && this.shown < 1.5);
     const base = Math.min(Math.floor(this.shown), this.scenes.length - 1), f = this.shown - base, t = clamp((f - .06) / .88);
     const box = this.view.getBoundingClientRect(), seen = box.bottom > 0 && box.top < innerHeight && !document.hidden;
     this.onLeave?.(box.top < -1);
@@ -476,7 +478,7 @@ export class Stage {
         if (this.plain) this.breathed = true;
         else if (this.painted !== state) { this.press.begin(this.w, this.h, finesse); this.still(i); this.painted = state; this.half = true; }
         // A busy machine keeps its breath for what the visitor asks: the small lives stop.
-        if (!this.plain && (idle || garden) && (pace.fine > .65 || !this.breathed)) { this.half = !this.half; if (!this.half || garden) { this.breathe(i, now); this.breathed = true; } }
+        if (!this.plain && !this.desk.menu.up && (idle || garden) && (pace.fine > .65 || !this.breathed)) { this.half = !this.half; if (!this.half || garden) { this.breathe(i, now); this.breathed = true; } }
       } else {
         this.painted = ''; if (this.folding) pace.frame(lapse);
         if (this.between !== base || !this.folding) {

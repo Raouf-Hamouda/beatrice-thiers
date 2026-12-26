@@ -434,7 +434,7 @@ form { margin-top: calc(var(--u) * 2); }
 .pied .bas { grid-column: l0 / l5; justify-self: center; padding-top: var(--u); }
 .pied .bas ul { display: flex; flex-wrap: wrap; gap: 6px 27px; }
 
-/* Menu on small screens: the emblem does not move, a white sheet comes behind it, the words come out of a blur one after the other. */
+/* Menu on small screens: the emblem does not move, a white sheet comes behind it, the words rise one after the other. */
 .menu { width: 100vw; height: 100dvh; max-width: none; max-height: none; border: 0; background: #fff; color: var(--encre); padding: 0 var(--m) calc(var(--m) + env(safe-area-inset-bottom)); opacity: 0; transition: opacity .28s; }
 .menu[open] { display: grid; grid-template-rows: var(--tete) minmax(min-content, 1fr) auto; }
 .menu::backdrop { background: transparent; }
@@ -444,9 +444,9 @@ form { margin-top: calc(var(--u) * 2); }
 .menu .embleme { grid-column: 2; width: 84px; }
 .menu .croix { justify-self: end; margin-right: -13px; }
 .menu ul { align-self: center; padding-block: 12px; }
-.menu :is(li, .bas p) { opacity: 0; filter: blur(12px); translate: 0 18px; }
-.menu.ouvert :is(li, .bas p) { opacity: 1; filter: blur(0); translate: none; transition: opacity .5s, filter .65s, translate .8s var(--net); transition-delay: calc(80ms + var(--i) * 60ms); }
-.menu.part :is(li, .bas p) { transition: opacity .16s, filter .16s; }
+.menu :is(li, .bas p) { opacity: 0; translate: 0 18px; will-change: opacity, translate; }
+.menu.ouvert :is(li, .bas p) { opacity: 1; translate: none; transition: opacity .4s, translate .7s var(--net); transition-delay: calc(40ms + var(--i) * 40ms); }
+.menu.part :is(li, .bas p) { transition: opacity .16s; }
 .menu li a { position: relative; display: inline-block; font-size: clamp(2.5rem, 7.4vw, 4.2rem); font-weight: 300; line-height: 1.5; letter-spacing: -.02em; }
 .menu li a::after { content: ""; position: absolute; left: 0; right: 0; bottom: 5px; height: 1px; background: currentColor; transform: scaleX(0); transform-origin: left; transition: transform .45s var(--net); }
 .menu li a:is(:active, .choisi, [aria-current])::after { transform: scaleX(1); }
@@ -599,4 +599,38 @@ html:has(dialog:is(.ouvert, .part)) .ouvre-menu { opacity: 0; transition: opacit
   .heros { --room: calc(100vw - 2 * var(--m) - var(--cote) - 16px); }
   .heros .gauche { display: none; }
   .scene .bijou { left: calc((100vw - var(--cote) - 16px) / 2); }
+}
+
+/* ---- The edges of the window. The page stops at its first and last line; nothing is pulled out beyond them. */
+html, body { overscroll-behavior-y: none; }
+.menu { outline: 0; overscroll-behavior: contain; }
+.ouvre-son { display: none; }
+@media (hover: none) { :is(.croix, .ouvre-menu, .son):focus-visible { outline: 0; } }
+/* A phone shows the page behind the clock and behind its own bar, unless something is pinned to that edge: it then paints a plain
+   band there. So the pages are as tall as the whole glass, their words stay above the bar (--bas), the header stands seven points
+   lower with only its ground reaching the edge, and once it has gone it is really gone. */
+@media (max-aspect-ratio: 1/1), (max-width: 899px) and (max-aspect-ratio: 4/3) and (min-height: 480px) {
+  :root { --page: max(100lvh, 300px); --bas: calc(100lvh - 100svh); }
+  .feuille { scroll-padding-bottom: var(--bas); }
+  .scenes.nuit { background: #111611; }
+  .tete { top: 7px; height: calc(var(--tete) - 7px); background: none; transition: transform .5s var(--net), display .5s allow-discrete; }
+  .tete::before { content: ""; position: absolute; z-index: -1; inset: -7px 0 0; background: #fff; }
+  .plis.sur-feuille:not(.hors-feuille) .tete::before { opacity: 0; }
+  .tete.cache:not(:has(:focus-visible, dialog[open])) { transform: translateY(-130%); display: none; }
+  @starting-style { .hors-feuille .tete { transform: translateY(-130%); } }
+  .ouvre-son { display: inline-flex; position: absolute; left: var(--m); top: 50%; translate: 0 -50%; padding: 12px 20px 12px 0; }
+  .scene .mots, .scene .mots:nth-child(n) { margin-bottom: calc(20px + var(--bas)); }
+  .heros .mots:nth-child(n) { margin-bottom: calc(22px + var(--bas)); }
+  .sc-jardin .titre:nth-child(n) { bottom: calc(28px + var(--bas)); }
+  .avec-barre .seul .blanche:nth-of-type(n) { margin-bottom: calc(92px + var(--bas)); }
+  .avec-barre .scene:not(.heros) .mots:nth-child(n) { margin-bottom: calc(92px + var(--bas)); }
+  .barre { inset: auto 8px calc(8px + env(safe-area-inset-bottom)); padding: 9px 12px; border: 1px solid var(--filet); translate: 0 160%; }
+  .avec-barre .pied { padding-bottom: 104px; }
+  .menu, .loupe, .feuille-achat { height: 100lvh; }
+  .menu { padding: 7px var(--m) calc(var(--m) + var(--bas) + env(safe-area-inset-bottom)); }
+  .menu[open] { grid-template-rows: calc(var(--tete) - 7px) minmax(min-content, 1fr) auto; }
+  .options { padding-bottom: calc(var(--u) * 2 + var(--bas)); }
+}
+@media (max-height: 599px) and (min-aspect-ratio: 4/3) and (max-width: 950px), (max-height: 479.9px) and (min-aspect-ratio: 1.0001) and (max-width: 950px) {
+  .ouvre-son { display: inline-flex; position: absolute; left: var(--m); top: 50%; translate: 0 -50%; padding: 12px 20px 12px 0; }
 }
