@@ -1,8 +1,8 @@
 // A stage is a pile of pages. The jewel of a page stands in front of the paper and never folds; name and words are
 // printed on the paper. Scrolling makes the moth of the page open its wings: they are the next page, and carry its jewel.
-import { drawStone } from './pierres.js?v=f7cea40b';
-import { Moth, SIZE } from './papillon.js?v=f7cea40b';
-import { GOLD, ROSE_GOLD, WHITE_GOLD, clamp, fanFor, flatten, hourLight, mix, smooth } from './pli.js?v=f7cea40b';
+import { drawStone } from './pierres.js?v=78dbe315';
+import { Moth, SIZE } from './papillon.js?v=78dbe315';
+import { GOLD, ROSE_GOLD, WHITE_GOLD, clamp, fanFor, flatten, hourLight, mix, smooth } from './pli.js?v=78dbe315';
 
 const METALS = { or: GOLD, blanc: WHITE_GOLD, rose: ROSE_GOLD }, SEED = .042;   // the jewel between the wings of the moth, before it grows
 const PIXELS = 7e6;   // the drawing is as fine as the screen, up to this many pixels; less without a graphics card
@@ -485,7 +485,9 @@ export class Stage {
     // Once the page is there the scrollbar joins it, unseen: the next gesture starts from the page itself.
     if (idle && this.shown === goal && !gone) { if (Math.abs(place - goal) > .002) this.goTo(goal); this.led = goal; this.placed = this.place(); }
     if (Math.round(this.shown) !== this.nearest) this.load();
-    this.voyage?.threshold(this.shown < .5); if (this.voyage) this.dark(this.shown > .45 && this.shown < this.voyage.last + .5);
+    // Once the stage is out of sight nobody needs the pages in between: it is at its end at once, and the rest of the page is white.
+    if (gone && this.root.getBoundingClientRect().bottom <= 0) this.shown = goal;
+    this.voyage?.threshold(this.shown < .5); if (this.voyage) this.dark(!gone && this.shown > .45 && this.shown < this.voyage.last + .5);
     const base = Math.min(Math.floor(this.shown), this.scenes.length - 1), f = this.shown - base, t = clamp((f - .06) / .88);
     const box = this.view.getBoundingClientRect(), seen = box.bottom > 0 && box.top < innerHeight && !document.hidden;
     this.onLeave?.(box.top < -1);

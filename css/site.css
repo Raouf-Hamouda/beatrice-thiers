@@ -357,32 +357,19 @@ figure.vues picture { flex: 0 0 100%; min-width: 0; height: 100%; scroll-snap-al
 .finale .nom { font: 400 clamp(26px, 2.9vw, 46px)/1 Thiers, Newsreader, serif; letter-spacing: .09em; margin-top: calc(var(--u) * 1.3); text-transform: uppercase; }
 .finale .nom i { font-style: normal; display: inline-block; }
 .finale .petit { color: #b9c1c5; letter-spacing: .16em; margin-top: 14px; font-size: 15px; }
-.finale :is(.vol, .reflet) { opacity: 0; }
+.finale { position: relative; }
+.finale .reflet { opacity: 0; }
+.vol-final { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 @media (prefers-reduced-motion: no-preference) {
-  .pret .finale .embleme :is(.trait > rect, .tb), .pret .finale .aile path, .pret .finale :is(.nom i, .petit) { opacity: 0; }
-  .finale .aile path { fill: #fff; fill-opacity: 0; transform-box: view-box; }
-  .finale.la .aile path { animation: deplie-g 1.5s 2.55s cubic-bezier(.2, .7, .15, 1) both; transform-origin: 800px 675px; }
-  .finale.la .aile:first-of-type path { animation-name: deplie-d; transform-origin: 1104px 675px; }
-  .finale.la .aile path:nth-child(2) { animation-delay: 2.63s; }
-  .finale.la .aile path:nth-child(3) { animation-delay: 2.71s; }
-  .finale.la .trait > rect { vector-effect: none; stroke-width: 3.6; stroke-dasharray: 1; animation: cercle 1.7s 3.1s cubic-bezier(.6, 0, .2, 1) both, la 0s 3.1s both; }
-  .finale.la .trait > rect + rect { animation-delay: 3.3s, 3.3s; }
-  .finale.la .tb { animation: lettres 1.3s 3.75s both, la 0s 3.75s both; }
-  .finale.la .nom i { animation: lettre .8s calc(4.35s + var(--n) * 55ms) var(--net) both; }
-  .finale.la .petit { animation: lettre .9s 5.35s var(--net) both; }
-  .finale.la .vol { animation: vole 2.75s both; }
-  .finale.la .pose { animation: monte 2.75s both; }
-  .finale.la .bat { animation: bat-g .21s ease-in-out infinite alternate; }
-  .finale.la .bat.autre { animation-name: bat-d; }
-  .finale.la .reflet { fill: none; stroke: #fff; stroke-width: 5; stroke-linecap: round; stroke-dasharray: .07 .93; animation: reflet 2.1s 6.1s ease-in-out both; }
+  .pret .finale .embleme :is(.trait > rect, .tb), .pret .finale:not(.posee) .aile, .pret .finale :is(.nom i, .petit) { opacity: 0; }
+  .finale.signee .trait > rect { vector-effect: none; stroke-width: 3.6; stroke-dasharray: 1; animation: cercle 1.7s cubic-bezier(.6, 0, .2, 1) both, la 0s both; }
+  .finale.signee .trait > rect + rect { animation-delay: .2s, .2s; }
+  .finale.signee .tb { animation: lettres 1.3s .65s both, la 0s .65s both; }
+  .finale.signee .nom i { animation: lettre .8s calc(1.25s + var(--n) * 55ms) var(--net) both; }
+  .finale.signee .petit { animation: lettre .9s 2.25s var(--net) both; }
+  .finale.signee .reflet { fill: none; stroke: #fff; stroke-width: 5; stroke-linecap: round; stroke-dasharray: .07 .93; animation: reflet 2.1s 3s ease-in-out both; }
 }
 @keyframes la { to { opacity: 1; } }
-@keyframes vole { 0% { opacity: 0; transform: translateX(-900px); } 8% { opacity: 1; } 52% { transform: translateX(1420px); animation-timing-function: ease-in-out; } 90% { opacity: 1; transform: translateX(952px); } 100% { opacity: 0; transform: translateX(952px); } }
-@keyframes monte { 0% { transform: translateY(120px) rotate(24deg) scale(.42); animation-timing-function: ease-in-out; } 28% { transform: translateY(560px) rotate(8deg) scale(.55); animation-timing-function: ease-in-out; } 52% { transform: translateY(300px) rotate(-16deg) scale(.7); animation-timing-function: ease-in-out; } 90%, 100% { transform: translateY(675px) rotate(0) scale(.92); } }
-@keyframes bat-g { from { transform: skewY(0) scaleX(1); } to { transform: skewY(16deg) scaleX(.34); } }
-@keyframes bat-d { from { transform: skewY(0) scaleX(1); } to { transform: skewY(-16deg) scaleX(.34); } }
-@keyframes deplie-g { 0% { opacity: 0; fill-opacity: .95; transform: translateX(152px) rotate(58deg) scale(.36); } 14% { opacity: 1; } 55% { fill-opacity: .3; } 100% { opacity: 1; fill-opacity: 0; transform: none; } }
-@keyframes deplie-d { 0% { opacity: 0; fill-opacity: .95; transform: translateX(-152px) rotate(-58deg) scale(.36); } 14% { opacity: 1; } 55% { fill-opacity: .3; } 100% { opacity: 1; fill-opacity: 0; transform: none; } }
 @keyframes lettre { from { opacity: 0; transform: translateY(12px); filter: blur(6px); } to { opacity: 1; transform: none; filter: none; } }
 @keyframes reflet { 0% { opacity: 0; stroke-dashoffset: .3; } 15% { opacity: .9; } 85% { opacity: .9; } 100% { opacity: 0; stroke-dashoffset: -.7; } }
 

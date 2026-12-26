@@ -1,6 +1,6 @@
 // The moth of her film. Two small wings of pleated paper around a jewel, like the emblem: letters between two wings.
 // It waits on every page; when it opens its wings, they are the next one.
-import { fanFor, mix, reachAt, smooth, unfold } from './pli.js?v=f7cea40b';
+import { fanFor, mix, reachAt, smooth, unfold } from './pli.js?v=78dbe315';
 
 const SIZE = 38;     // length of a wing at rest
 const turn = (a, b) => [0, 1, 2].flatMap(c => [0, 1, 2].map(r => a[r] * b[c * 3] + a[3 + r] * b[c * 3 + 1] + a[6 + r] * b[c * 3 + 2]));
