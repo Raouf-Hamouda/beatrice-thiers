@@ -1,12 +1,12 @@
-import { createPress } from './pli.js?v=c2e5c749';
-import { AVIF, Stage, pace, reveal } from './feuille.js?v=c2e5c749';
-import { Garden, Voyage } from './voyage.js?v=c2e5c749';
-import { Views } from './vues.js?v=c2e5c749';
-import { createGuide } from './guide.js?v=c2e5c749';
-import { createLoupe } from './loupe.js?v=c2e5c749';
-import { cutStones } from './pierres.js?v=c2e5c749';
-import { createPurchase } from './achat.js?v=c2e5c749';
-import { createTravel } from './aller.js?v=c2e5c749';
+import { createPress } from './pli.js?v=34b8e9f8';
+import { AVIF, Stage, pace, reveal } from './feuille.js?v=34b8e9f8';
+import { Garden, Voyage } from './voyage.js?v=34b8e9f8';
+import { Views } from './vues.js?v=34b8e9f8';
+import { createGuide } from './guide.js?v=34b8e9f8';
+import { createLoupe } from './loupe.js?v=34b8e9f8';
+import { cutStones } from './pierres.js?v=34b8e9f8';
+import { createPurchase } from './achat.js?v=34b8e9f8';
+import { createTravel } from './aller.js?v=34b8e9f8';
 
 const html = document.documentElement, head = document.querySelector('.tete'), still = matchMedia('(prefers-reduced-motion: reduce)');
 const store = (() => { try { sessionStorage.setItem('_', 1); return sessionStorage; } catch { return { getItem() {}, setItem() {} }; } })();
@@ -41,7 +41,7 @@ const desk = {
   // The menu of small screens: a white sheet behind the emblem, whose words come out of a blur like the letters of her film.
   menu: {
     get up() { return head.querySelector('.menu')?.open; },
-    open() { const m = head.querySelector('.menu'); m.showModal(); m.focus({ preventScroll: true }); m.getBoundingClientRect(); m.classList.add('ouvert'); for (let i = 0; i < 6; i++) setTimeout(() => onPluck(-1, i / 6), i * 70); },
+    open() { const m = head.querySelector('.menu'); m.showModal(); m.focus({ preventScroll: true }); m.getBoundingClientRect(); m.classList.add('ouvert'); },
     async close() { const m = head.querySelector('.menu'); if (!m?.open || m.classList.contains('part')) return; m.classList.replace('ouvert', 'part'); await wait(390); m.close(); m.classList.remove('part'); },
   },
 };
@@ -54,12 +54,11 @@ let harpsichord = null, playing = false;
 const onPluck = (scene, x) => harpsichord && harpsichord.ctx.state === 'running' && harpsichord.pluck(scene, x);
 const soundSigns = () => document.querySelectorAll('[data-son]').forEach(b => { b.setAttribute('aria-pressed', playing); b.setAttribute('aria-label', playing ? b.dataset.off : b.dataset.on); });
 async function sound(on, greet) {
-  if (on && !harpsichord) harpsichord = (await import( './son.js?v=c2e5c749')).createHarpsichord();
+  if (on && !harpsichord) harpsichord = (await import( './son.js?v=34b8e9f8')).createHarpsichord();
   if (harpsichord) await (on ? harpsichord.ctx.resume() : harpsichord.ctx.suspend());
   if (on && greet) harpsichord.chord();
   playing = on; store.setItem('son', on ? 1 : 0); soundSigns();
 }
-if (store.getItem('son') === '1') { playing = true; soundSigns(); const wake = () => sound(true); for (const e of ['pointerdown', 'keydown']) addEventListener(e, wake, { once: true }); }
 document.addEventListener('click', e => {
   if (e.target.closest('[data-son]')) sound(!playing, true);
   if (e.target.closest('[data-menu]')) desk.menu.open();
@@ -71,8 +70,6 @@ addEventListener('scroll', () => {
   const y = scrollY, d = y - lastY; if (Math.abs(d) < 6) return; lastY = y;
   head.classList.toggle('cache', d > 0 && y > 160 && !(html.classList.contains('sur-feuille') && html.classList.contains('plis') && !html.classList.contains('hors-feuille')));
 }, { passive: true });
-// A picture that changes sounds as well, on every page.
-document.addEventListener('vue', () => onPluck(-1, Math.random()));
 head.addEventListener('cancel', e => { e.preventDefault(); desk.menu.close(); }, true);
 
 // Everything a page needs once it is on screen. Returns what puts it away.
