@@ -1,6 +1,6 @@
 // The journey that opens the home page: through the opening of the Castle ring, into the garden of her film. Every
 // plant stands on its own there and sways; the moth flies among them, and opens its wings to leave.
-import { clamp, mix, smooth } from './pli.js?v=46635106';
+import { clamp, mix, smooth } from './pli.js?v=f7cea40b';
 
 const END = 1.32;   // how far the camera goes: the ring stands at 1
 // The drawings: size in the units of her film, and where the stem starts.
@@ -19,7 +19,8 @@ const AMONG = [[.16, .60], [.30, .56], [.44, .50], [.58, .44], [.74, .40], [.86,
 const THROUGH = [[-.42, .55], [-.12, .72], [.22, .66], [.55, .52], [.86, .40], [1.25, .22], [1.40, .50], [1.05, .95], [.50, 1.10], [-.10, 1.02]];
 // The drawings of the second scene, in the units of her film.
 const PINES = { 'branche-1': [999, 430], 'branche-2': [648, 280], lotus: [385, 274], palmes: [921, 470] };
-const TURNS = 12;   // the angles of a diamond, over a quarter of a turn
+// The seven diamonds of Éventail II, from the lowest to the highest: centre and width, in shares of the picture.
+const STONES = [[0.16092, 0.49607, 0.06639], [0.19048, 0.44071, 0.064], [0.21583, 0.38547, 0.07149], [0.2381, 0.35048, 0.07252], [0.26275, 0.29708, 0.07081], [0.29706, 0.24073, 0.07456], [0.32731, 0.17947, 0.07864]];
 const chance = n => [1, 2, 3].map(k => { const v = Math.sin(n * 127.1 + k * 311.7) * 43758.5453; return v - Math.floor(v); });   // always the same
 const along = (u, WAY_ = WAY) => {
   const n = WAY_.length, x = (u - Math.floor(u)) * n, i = Math.floor(x), f = x - i, [a, b, c, d] = [-1, 0, 1, 2].map(k => WAY_[(i + k + n) % n]);
@@ -75,7 +76,7 @@ export class Voyage extends Garden {
     super(stage); this.words_ = stage.scenes[1].querySelector('.titre');
     this.last = stage.scenes.findLastIndex(s => s.matches('.sc-jardin'));   // the garden, the pine cones, the ring
     const ring = stage.scenes[this.last + 1].querySelector('.bijou img'); this.ring = { src: ring.dataset.source, r: ring.getAttribute('width') / ring.getAttribute('height') };
-    this.sources.push(...Object.keys(PINES).map(k => `/beatrice-thiers/jardin/${k}.webp`)); this.ready = Promise.all([this.ready, ...this.sources.slice(-4).map(s => stage.desk.picture(s)), stage.desk.picture(this.ring.src)]); this.stones().catch(() => {}); this.sources.push(this.ring.src);
+    this.sources.push(...Object.keys(PINES).map(k => `/beatrice-thiers/jardin/${k}.webp`)); this.ready = Promise.all([this.ready, ...this.sources.slice(-4).map(s => stage.desk.picture(s)), stage.desk.picture(this.ring.src)]); this.sources.push(this.ring.src);
   }
 
   // The words of the garden come with it and leave before it.
@@ -156,27 +157,18 @@ export class Voyage extends Garden {
     })());
   }
 
-  // Éventail II, whole. The seeds of light come one group after the other, and each leaves a diamond in its place.
-  place() { const { w, h } = this.stage, r = this.ring.r, high = Math.min(h * .60, w * .70 / r); return [w * (w / h < .82 ? .5 : .52) - high * r / 2, h * (w / h < .82 ? .60 : .54) - high / 2, high * r, high]; }
+  // Éventail II, whole. 
+  place() { const { w, h } = this.stage, r = this.ring.r, high = Math.min(h * .60, w * .70 / r); return [w / 2 - high * r / 2, h * .54 - high / 2, high * r, high]; }
   jewel(now, gone, come, veil, view = [1, 0, 0]) {
     const { press, stage } = this, { w, h, lean } = stage, [z, ox, oy] = view, grow = z * (mix(.94, 1, come) + .06 * gone), [l, t, wide, high] = this.place(), cx = (l + wide / 2) * z + ox, cy = (t + high / 2) * z + oy, W = wide * grow, H = high * grow, x0 = cx - W / 2, y0 = cy - H / 2;
-    const tall = w / h < .82, picture = stage.desk.pictures.get(this.ring.src)?.t, age = this.born ? now - this.born : -1;
+    const picture = stage.desk.pictures.get(this.ring.src)?.t, age = this.born ? now - this.born : -1;
     const glow = this.glow(), G = Math.max(H * 1.35, 200);
     press.layer(glow, [cx - Math.min(G * 1.7, w * 1.1), cy - G, Math.min(G * 3.4, w * 2.2), G * 2], { veil });
     const m = gone || come < 1 || view[0] !== 1 ? null : this.moth(now, this.last); if (m?.behind) this.fly(m, now);
     if (!picture) return;
     press.layer(picture, [x0, y0, W, H], { veil, glance: [lean[0] * 7 + Math.sin(now / 1900) * .9, lean[1] * 7 + Math.cos(now / 2300) * .9] });
-    const { set } = this; if (set) for (let n = 0; n < 7; n++) {
-      const s = set[n], x = x0 + s.u * W, y = y0 + s.v * H, d = s.w * W, at = 350 + n * 430, f = clamp((age - at) / 1050), home = clamp((age - at - 1050) / 260);
-      if (home < 1) press.layer(s.seat, [x - d / 2, y - d / 2, d, d], { veil: veil * (1 - smooth(.2, 1, home)) });
-      if (home >= 1) { this.glint(x, y, d, (age - at - 1150) / 700); continue; }
-      // It waits on the rib of a fan around the ring, turning on itself, then comes forward, slows down and goes down into its seat.
-      const a = tall ? (-62 + 20.6 * n) * Math.PI / 180 : (-122 + 13 * n) * Math.PI / 180, R = (tall ? .70 : .82) * H, wx = cx + Math.sin(a) * R * (tall ? .92 : 1), wy = cy - Math.cos(a) * R + Math.sin(now / 1100 + n * .9) * 5, u = f * f * (3 - 2 * f), arc = Math.sin(Math.PI * u) * H * .10;
-      const big = d * (f < 1 ? mix(1.15, 1, u) + .75 * Math.sin(Math.PI * u) : 1), turn = f < 1 ? Math.round((1 - u) * 9 + (1 - f) * (now / 160 + n * 2)) % TURNS : 0, px = mix(wx, x, u), py = mix(wy, y, u) - arc;
-      if (f > .55) press.layer(this.spot('ombre', [[0, 'rgba(0,0,0,1)'], [.5, 'rgba(0,0,0,.55)'], [1, 'rgba(0,0,0,0)']]), [x - big * .62 + (px - x) * .3, y - big * .5 + (py - y) * .3 + big * .08, big * 1.24, big * 1.24], { veil: .45 * smooth(.55, .9, f) * (1 - home) });
-      press.layer(s.turned[turn], [px - big / 2, py - big / 2, big, big], { veil: veil * (1 - smooth(.3, 1, home)) });
-      if (f < 1) this.glint(px + big * .12, py - big * .16, big * .75, ((now / 1500 + n * .37) % 1) * 1.6);
-    }
+    // The ring is always whole. A light goes up its seven diamonds, one after the other, then comes back a while later.
+    if (age > 0) STONES.forEach(([u, v, d], n) => this.glint(x0 + (u + .012) * W, y0 + (v - .014) * H, d * W * 1.25, ((age - 350) % 5200 - n * 170) / 820));
     if (m && !m.behind) this.fly(m, now);
   }
   // A brief light on a facet, t from 0 to 1: two hairlines that open and close, without a halo.
@@ -187,16 +179,6 @@ export class Voyage extends Garden {
     this.press.layer(ray, [x - l / 2, y - l / 16, l, l / 8], { veil: o }); this.press.layer(this.upright ||= this.press.texture(this.turnedRay()), [x - l * .055, y - l * .42, l * .11, l * .84], { veil: o });
   }
   turnedRay() { const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = 32; c.height = 256; const I = x.createImageData(32, 256); for (let i = 0; i < 32 * 256; i++) { const v = Math.abs(i % 32 - 15.5) / 16, u = Math.abs(Math.floor(i / 32) - 127.5) / 128; I.data.fill(255, i * 4, i * 4 + 3); I.data[i * 4 + 3] = 255 * Math.pow(1 - u, 2.2) * Math.exp(-Math.pow(v / (.05 + .30 * Math.pow(1 - u, 5)), 2)); } x.putImageData(I, 0, 0); return c; }
-
-  // Her seven diamonds, each out of its seat, drawn at every angle it takes while it turns. SOURCE/diamants.py cuts them out.
-  async stones() {
-    const [plan, atlas] = await Promise.all([fetch('/beatrice-thiers/voyage/diamants.json').then(r => r.json()), new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = '/beatrice-thiers/voyage/diamants.webp'; })]), C = 300;
-    const cell = (n, row, size, turn = 0) => { const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = c.height = size; x.imageSmoothingQuality = 'high'; x.translate(size / 2, size / 2); x.rotate(turn); x.drawImage(atlas, n * C, row * C, C, C, -size / 2, -size / 2, size, size); return this.press.texture(c); };
-// Two at a time, between two images: preparing them never holds back a movement.
-    const set = []; let n = 0; const breath = () => new Promise(r => setTimeout(r, 24));
-    for (const [u, v, w] of plan) { const s = { u, v, w, seat: cell(n, 1, 256), turned: [] }; for (let k = 0; k < TURNS; k++) { s.turned.push(cell(n, 0, k ? 128 : 256, k / TURNS * Math.PI / 2)); if (k % 2) await breath(); } set.unshift(s); n++; }
-    this.set = set;
-  }
 
   // Where the moth is in each scene. In the last one it flies through the ring: behind the bar, then in front of the band.
   moth(now, i = 1) {
