@@ -698,3 +698,20 @@ h1[tabindex="-1"] { outline: 0; }
   .suivante .voisine .cadre { width: 62%; }
   .fiche.apres-feuille { padding-top: calc(var(--u) * 1.5); }
 }
+
+/* On a phone two upright pictures stand side by side, whole hands, rather than two strips one above the other. */
+@media (max-aspect-ratio: 1/1), (max-width: 899px) and (max-aspect-ratio: 4/3) and (min-height: 480px) {
+  .scene.sc-e:not(:has(.blanche)) { grid-template-rows: var(--tete) minmax(0, 1fr) 0 auto auto; }
+  .scene.sc-e:not(:has(.blanche)) figure:nth-of-type(n) { grid-row: 2; margin-block: 0; }
+  .scene.sc-e:not(:has(.blanche)) figure:nth-of-type(1) { margin-right: calc(50% + .5px); }
+  .scene.sc-e:not(:has(.blanche)) figure:nth-of-type(2) { margin-left: calc(50% + .5px); }
+}
+
+/* Her upright films are shown whole, and never taller than the window. */
+.suite .image:has(img[width="720"][height="1280"]) { aspect-ratio: 9 / 16; }
+.suite figure:has(img[width="720"][height="1280"]) { width: min(100%, calc(88svh * 9 / 16)); }
+.suite:not(.envers) figure:nth-of-type(3n + 2):has(img[width="720"][height="1280"]) { justify-self: end; }
+@media (max-width: 899px) {
+  .barre .pierre { min-width: 124px; padding: 0 15px; font-size: 15px; letter-spacing: .015em; }
+  .barre .achat { gap: 10px; }
+}

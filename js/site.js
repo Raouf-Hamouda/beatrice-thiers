@@ -1,12 +1,12 @@
-import { createPress } from './pli.js?v=7173993a';
-import { AVIF, Stage, pace, reveal } from './feuille.js?v=7173993a';
-import { Garden, Voyage } from './voyage.js?v=7173993a';
-import { Views } from './vues.js?v=7173993a';
-import { createGuide } from './guide.js?v=7173993a';
-import { createLoupe } from './loupe.js?v=7173993a';
-import { cutStones } from './pierres.js?v=7173993a';
-import { createPurchase } from './achat.js?v=7173993a';
-import { createTravel } from './aller.js?v=7173993a';
+import { createPress } from './pli.js?v=0590ca88';
+import { AVIF, Stage, pace, reveal } from './feuille.js?v=0590ca88';
+import { Garden, Voyage } from './voyage.js?v=0590ca88';
+import { Views } from './vues.js?v=0590ca88';
+import { createGuide } from './guide.js?v=0590ca88';
+import { createLoupe } from './loupe.js?v=0590ca88';
+import { cutStones } from './pierres.js?v=0590ca88';
+import { createPurchase } from './achat.js?v=0590ca88';
+import { createTravel } from './aller.js?v=0590ca88';
 
 const html = document.documentElement, head = document.querySelector('.tete'), still = matchMedia('(prefers-reduced-motion: reduce)');
 const store = (() => { try { sessionStorage.setItem('_', 1); return sessionStorage; } catch { return { getItem() {}, setItem() {} }; } })();
@@ -54,7 +54,7 @@ let harpsichord = null, playing = false;
 const onPluck = (scene, x) => harpsichord && harpsichord.ctx.state === 'running' && harpsichord.pluck(scene, x);
 const soundSigns = () => document.querySelectorAll('[data-son]').forEach(b => { b.setAttribute('aria-pressed', playing); b.setAttribute('aria-label', playing ? b.dataset.off : b.dataset.on); });
 async function sound(on, greet) {
-  if (on && !harpsichord) harpsichord = (await import( './son.js?v=7173993a')).createHarpsichord();
+  if (on && !harpsichord) harpsichord = (await import( './son.js?v=0590ca88')).createHarpsichord();
   if (harpsichord) await (on ? harpsichord.ctx.resume() : harpsichord.ctx.suspend());
   if (on && greet) harpsichord.chord();
   playing = on; store.setItem('son', on ? 1 : 0); soundSigns();
