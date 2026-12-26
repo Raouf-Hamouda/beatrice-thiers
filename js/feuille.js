@@ -1,8 +1,8 @@
 // A stage is a pile of pages. The jewel of a page stands in front of the paper and never folds; name and words are
 // printed on the paper. Scrolling makes the moth of the page open its wings: they are the next page, and carry its jewel.
-import { drawStone } from './pierres.js?v=aafb9f53';
-import { Moth, SIZE } from './papillon.js?v=aafb9f53';
-import { GOLD, ROSE_GOLD, WHITE_GOLD, clamp, fanFor, flatten, hourLight, mix, smooth } from './pli.js?v=aafb9f53';
+import { drawStone } from './pierres.js?v=4dab24ed';
+import { Moth, SIZE } from './papillon.js?v=4dab24ed';
+import { GOLD, ROSE_GOLD, WHITE_GOLD, clamp, fanFor, flatten, hourLight, mix, smooth } from './pli.js?v=4dab24ed';
 
 const METALS = { or: GOLD, blanc: WHITE_GOLD, rose: ROSE_GOLD }, SEED = .042;   // the jewel between the wings of the moth, before it grows
 const PIXELS = 7e6;   // the drawing is as fine as the screen, up to this many pixels; less without a graphics card
@@ -22,6 +22,7 @@ export const pace = {
     } else if (++this.fast > 150) { this.fine = Math.min(this.most, this.fine * 1.15); this.fast = this.slow = this.tired = 0; }
   },
 };
+const TOUCH = matchMedia('(hover: none)');
 const APART = 1500;    // no fan opens within this time of another
 const FAN = 950, SLIDE = 420, JOURNEY = 1250;   // the least time a fan, a plain slide and the way into the ring take, however brisk the gesture
 const AWAKE = 20000;   // how long the small lives of a page at rest go on after the last gesture
@@ -160,6 +161,8 @@ export class Stage {
     });
     root.addEventListener('click', e => e.target.closest('.envol') && this.goTo(Math.round(this.shown) + 1, true), { signal });
     addEventListener('scroll', () => { this.lastScroll = this.touched = performance.now(); this.wake(); }, { passive: true, signal });
+    // A finger that rests on the glass still holds the page: nothing finishes by itself under it.
+    for (const n of ['touchstart', 'touchend', 'touchcancel']) addEventListener(n, e => { this.held = e.touches.length > 0; this.lastScroll = this.touched = performance.now(); this.wake(); }, { passive: true, signal });
     addEventListener('pointermove', e => { this.touched = performance.now(); if (e.pointerType === 'mouse') this.lean = [e.clientX / innerWidth - .5, e.clientY / innerHeight - .5]; if (!this.running) this.wake(); }, { passive: true, signal });
     document.addEventListener('visibilitychange', () => this.wake(), { signal });
     let wait; this.sizes = new ResizeObserver(() => { clearTimeout(wait); wait = setTimeout(() => this.measure(), 90); }); this.sizes.observe(this.view);
@@ -364,7 +367,7 @@ export class Stage {
   }
   // Without ceremony: the page is simply there. `softly`: it comes out of the white.
   async openAtOnce(softly) { this.shown = this.place(); await this.prepare(Math.round(this.shown)); if (softly) this.view.classList.add('parait'); this.settle(); }
-  settle() { if (this.gone) return; this.desk.into(this); this.opened = true; this.view.classList.add('ouverte'); this.shown = this.place(); this.painted = ''; this.wake(); this.load(); }
+  settle() { if (this.gone) return; this.desk.into(this); this.opened = true; this.view.classList.add('ouverte'); this.shown = this.led = this.placed = this.place(); this.painted = ''; this.wake(); this.load(); }
 
   async prepare(i) {
     const s = this.items[i]; if (!s) return;
@@ -386,6 +389,14 @@ export class Stage {
   }
 
   place() { return clamp(-this.root.getBoundingClientRect().top / this.h, 0, this.scenes.length - 1); }
+  // A finger can catch a page that was finishing by itself, ahead of the scroll or behind it. The gesture then goes on from what is
+  // seen, always the way of the finger, and the two meet again at the next page.
+  follow(place) {
+    const from = this.placed ?? place, at = this.led ?? from, last = this.scenes.length - 1, d = place - from;
+    if (Math.abs(d) < 1e-6) return at;
+    const meet = d > 0 ? Math.min(last, Math.floor(Math.max(at, from) + 1e-3) + 1) : Math.max(0, Math.ceil(Math.min(at, from) - 1e-3) - 1), left = meet - from;
+    return left * d <= 0 || Math.abs(d) >= Math.abs(left) ? place : meet - (meet - at) * (meet - place) / left;
+  }
   goTo(i, soft) { scrollTo({ top: this.root.getBoundingClientRect().top + scrollY + i * this.h, behavior: soft ? 'smooth' : 'instant' }); }
 
   // Pages about to be shown are drawn by the browser beforehand, all but transparent: no blank frame when the wings are flat,
@@ -457,17 +468,19 @@ export class Stage {
     if (!this.opened || this.press.lost || this.gone) { this.running = false; return; }
     // The time given to a frame can be earlier than the moment that asked for it: never step backwards.
     const lapse = now - this.before, dt = clamp(lapse, 0, 64), last = this.scenes.length - 1; this.before = now;
-    const place = this.place(), moved = place - (this.placed ?? place), idle = now - this.lastScroll > 220; this.placed = place;
+    const place = this.place(), moved = place - (this.placed ?? place), idle = now - this.lastScroll > 220 && !this.held, gone = -this.root.getBoundingClientRect().top / this.h > last + .002, led = this.led = TOUCH.matches && !gone ? this.follow(place) : place; this.placed = place;
     if (Math.abs(moved) > 1e-4) { this.towards = Math.sign(moved); this.settled = undefined; }
-    // When scrolling stops between two pages the one it was going to comes: a quarter of the way is enough.
-    if (!idle) this.settled = undefined; else this.settled ??= clamp(this.towards < 0 ? Math.ceil(place - .75) : Math.floor(place + .75), 0, last);
-    const goal = idle ? this.settled : place;
+    // When scrolling stops between two pages the one it was going to comes: a quarter of the way is enough, less for a finger.
+    const ahead = TOUCH.matches ? .9 : .75;
+    if (!idle) this.settled = undefined; else this.settled ??= clamp(this.towards < 0 ? Math.ceil(led - ahead) : Math.floor(led + ahead), 0, last);
+    const goal = idle ? this.settled : led;
     // The drawing follows the hand, but never so fast that a movement becomes a flash.
     const least = dt / (!this.folding ? FAN : this.voyage && this.between === 0 ? JOURNEY : this.soft ? SLIDE : FAN);
     this.shown = clamp(this.shown + clamp((goal - this.shown) * (1 - Math.exp(-dt / (idle ? 190 : 75))), -least, least), 0, last);
-    if (Math.abs(goal - this.shown) < .0008) this.shown = goal;
+    if (Math.abs(goal - this.shown) < (TOUCH.matches && idle ? .05 : .0008)) this.shown = goal;   // the wings are flat before the count is round
+    if (TOUCH.matches && idle && !gone && Math.abs(this.shown - place) < 1) this.led = this.shown;   // where a finger would catch it
     // Once the page is there the scrollbar joins it, unseen: the next gesture starts from the page itself.
-    if (idle && this.shown === goal && Math.abs(place - goal) > .002) this.goTo(goal);
+    if (idle && this.shown === goal && !gone) { if (Math.abs(place - goal) > .002) this.goTo(goal); this.led = goal; this.placed = this.place(); }
     if (Math.round(this.shown) !== this.nearest) this.load();
     this.voyage?.threshold(this.shown < .5); if (this.voyage) this.dark(this.shown > .45 && this.shown < 1.5);
     const base = Math.min(Math.floor(this.shown), this.scenes.length - 1), f = this.shown - base, t = clamp((f - .06) / .88);

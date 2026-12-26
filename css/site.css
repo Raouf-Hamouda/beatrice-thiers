@@ -559,8 +559,8 @@ html:has(dialog:is(.ouvert, .part)) .ouvre-menu { opacity: 0; transition: opacit
   .lettres .ligne { display: block; font-size: min(calc((100vw - 2 * var(--m)) / var(--el)), 31vw); line-height: .7; }
   .lettres .ligne + .ligne { margin-top: 14px; }
 }
-/* On touch screens every swipe lands on a page, and what is touched is as large as a finger. */
-@media (hover: none) { .lien::before { content: ""; position: absolute; inset: -12px -8px; } .choix button { min-height: 44px; } .plis { scroll-snap-type: y proximity; } .plis .cran { display: block; position: absolute; top: calc(var(--i) * var(--page)); left: 0; width: 1px; height: 1px; scroll-snap-align: start; } }
+/* On touch screens what is touched is as large as a finger. The scroll itself belongs to the hand: nothing snaps it to a page. */
+@media (hover: none) { .lien::before { content: ""; position: absolute; inset: -12px -8px; } .choix button { min-height: 44px; } }
 @media (min-width: 900px) and (max-width: 1180px) { .heros { --cote: 23vw; } .heros .gauche { width: 23vw; } }
 
 @media (prefers-reduced-motion: reduce) { *, ::before, ::after { transition-duration: .01ms !important; animation-duration: .01ms !important; } }
