@@ -1,6 +1,6 @@
 // The journey that opens the home page: through the opening of the Castle ring, into the garden of her film. Every
 // plant stands on its own there and sways; the moth flies among them, and opens its wings to leave.
-import { clamp, mix, smooth } from './pli.js?v=d8d21b90';
+import { clamp, mix, smooth } from './pli.js?v=46635106';
 
 const END = 1.32;   // how far the camera goes: the ring stands at 1
 // The drawings: size in the units of her film, and where the stem starts.
@@ -75,7 +75,7 @@ export class Voyage extends Garden {
     super(stage); this.words_ = stage.scenes[1].querySelector('.titre');
     this.last = stage.scenes.findLastIndex(s => s.matches('.sc-jardin'));   // the garden, the pine cones, the ring
     const ring = stage.scenes[this.last + 1].querySelector('.bijou img'); this.ring = { src: ring.dataset.source, r: ring.getAttribute('width') / ring.getAttribute('height') };
-    this.sources.push(...Object.keys(PINES).map(k => `/beatrice-thiers/jardin/${k}.webp`)); this.ready = Promise.all([this.ready, ...this.sources.slice(-4).map(s => stage.desk.picture(s)), stage.desk.picture(this.ring.src), this.stones()]); this.sources.push(this.ring.src);
+    this.sources.push(...Object.keys(PINES).map(k => `/beatrice-thiers/jardin/${k}.webp`)); this.ready = Promise.all([this.ready, ...this.sources.slice(-4).map(s => stage.desk.picture(s)), stage.desk.picture(this.ring.src)]); this.stones().catch(() => {}); this.sources.push(this.ring.src);
   }
 
   // The words of the garden come with it and leave before it.
@@ -192,7 +192,10 @@ export class Voyage extends Garden {
   async stones() {
     const [plan, atlas] = await Promise.all([fetch('/beatrice-thiers/voyage/diamants.json').then(r => r.json()), new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = '/beatrice-thiers/voyage/diamants.webp'; })]), C = 300;
     const cell = (n, row, size, turn = 0) => { const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = c.height = size; x.imageSmoothingQuality = 'high'; x.translate(size / 2, size / 2); x.rotate(turn); x.drawImage(atlas, n * C, row * C, C, C, -size / 2, -size / 2, size, size); return this.press.texture(c); };
-    this.set = plan.map(([u, v, w], n) => ({ u, v, w, seat: cell(n, 1, 256), turned: [...Array(TURNS)].map((_, k) => cell(n, 0, k ? 128 : 256, k / TURNS * Math.PI / 2)) })).reverse();
+// Two at a time, between two images: preparing them never holds back a movement.
+    const set = []; let n = 0; const breath = () => new Promise(r => setTimeout(r, 24));
+    for (const [u, v, w] of plan) { const s = { u, v, w, seat: cell(n, 1, 256), turned: [] }; for (let k = 0; k < TURNS; k++) { s.turned.push(cell(n, 0, k ? 128 : 256, k / TURNS * Math.PI / 2)); if (k % 2) await breath(); } set.unshift(s); n++; }
+    this.set = set;
   }
 
   // Where the moth is in each scene. In the last one it flies through the ring: behind the bar, then in front of the band.
