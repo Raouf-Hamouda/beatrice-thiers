@@ -1,8 +1,8 @@
 // A stage is a pile of pages. The jewel of a page stands in front of the paper and never folds; name and words are
 // printed on the paper. Scrolling makes the moth of the page open its wings: they are the next page, and carry its jewel.
-import { drawStone } from './pierres.js?v=078084ce';
-import { Moth, SIZE } from './papillon.js?v=078084ce';
-import { GOLD, ROSE_GOLD, WHITE_GOLD, clamp, fanFor, flatten, hourLight, mix, smooth } from './pli.js?v=078084ce';
+import { drawStone } from './pierres.js?v=d8d21b90';
+import { Moth, SIZE } from './papillon.js?v=d8d21b90';
+import { GOLD, ROSE_GOLD, WHITE_GOLD, clamp, fanFor, flatten, hourLight, mix, smooth } from './pli.js?v=d8d21b90';
 
 const METALS = { or: GOLD, blanc: WHITE_GOLD, rose: ROSE_GOLD }, SEED = .042;   // the jewel between the wings of the moth, before it grows
 const PIXELS = 7e6;   // the drawing is as fine as the screen, up to this many pixels; less without a graphics card
@@ -187,7 +187,7 @@ export class Stage {
       if (jewel) {
         s.jewel = box(jewel.closest('figure').getBoundingClientRect()); s.src = jewel.dataset.source; s.fire = jewel.dataset.eclat; s.shade = jewel.dataset.ombre; s.need = Math.max(s.jewel[2], s.jewel[3]) * this.fine; s.heart = on(s.jewel, jewel.dataset.coeur);
         // The strip of the name falls on whole pixels, or its letters would be blurred.
-        s.sparks = jewel.dataset.etincelles?.split(', ').map(p => on(s.jewel, p));
+        s.sparks = this.voyage ? null : jewel.dataset.etincelles?.split(', ').map(p => on(s.jewel, p));
         const name = el.querySelector('.lettres').getBoundingClientRect(), tall = parseFloat(getComputedStyle(el.querySelector('.ligne')).fontSize); s.band = [0, Math.max(0, Math.floor(name.top - o.top - tall * .36)), w, Math.ceil(name.height + tall * .58)]; s.perch = on(s.jewel, jewel.dataset.perchoir);
         const next = el.querySelector('.envol'); if (next) next.style.cssText = `left:${s.perch[0]}px;top:${s.perch[1] - 10}px`;
       } else { s.heart = [w / 2, h * 1.02]; s.perch = [w / 2, h - 40 - low]; }

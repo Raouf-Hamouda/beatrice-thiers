@@ -1,13 +1,13 @@
-import { createPress } from './pli.js?v=078084ce';
-import { AVIF, Stage, pace, reveal } from './feuille.js?v=078084ce';
-import { Garden, Voyage } from './voyage.js?v=078084ce';
-import { Views } from './vues.js?v=078084ce';
-import { createGuide } from './guide.js?v=078084ce';
-import { createLoupe } from './loupe.js?v=078084ce';
-import { cutStones } from './pierres.js?v=078084ce';
-import { createPurchase } from './achat.js?v=078084ce';
-import { Drawing } from './dessin.js?v=078084ce';
-import { createTravel } from './aller.js?v=078084ce';
+import { createPress } from './pli.js?v=d8d21b90';
+import { AVIF, Stage, pace, reveal } from './feuille.js?v=d8d21b90';
+import { Garden, Voyage } from './voyage.js?v=d8d21b90';
+import { Views } from './vues.js?v=d8d21b90';
+import { createGuide } from './guide.js?v=d8d21b90';
+import { createLoupe } from './loupe.js?v=d8d21b90';
+import { cutStones } from './pierres.js?v=d8d21b90';
+import { createPurchase } from './achat.js?v=d8d21b90';
+import { Drawing } from './dessin.js?v=d8d21b90';
+import { createTravel } from './aller.js?v=d8d21b90';
 
 const html = document.documentElement, head = document.querySelector('.tete'), still = matchMedia('(prefers-reduced-motion: reduce)');
 const store = (() => { try { sessionStorage.setItem('_', 1); return sessionStorage; } catch { return { getItem() {}, setItem() {} }; } })();
@@ -55,7 +55,7 @@ let harpsichord = null, playing = false;
 const onPluck = (scene, x) => harpsichord && harpsichord.ctx.state === 'running' && harpsichord.pluck(scene, x);
 const soundSigns = () => document.querySelectorAll('[data-son]').forEach(b => { b.setAttribute('aria-pressed', playing); b.setAttribute('aria-label', playing ? b.dataset.off : b.dataset.on); });
 async function sound(on, greet) {
-  if (on && !harpsichord) harpsichord = (await import( './son.js?v=078084ce')).createHarpsichord();
+  if (on && !harpsichord) harpsichord = (await import( './son.js?v=d8d21b90')).createHarpsichord();
   if (harpsichord) await (on ? harpsichord.ctx.resume() : harpsichord.ctx.suspend());
   if (on && greet) harpsichord.chord();
   playing = on; store.setItem('son', on ? 1 : 0); soundSigns();
@@ -105,6 +105,7 @@ function mount(page, stage) {
 
   // The end of a page builds itself when it is reached.
   all('[data-nait]').forEach(s => { s.querySelectorAll('.detail > .titre, dt, dd, .voisine > .petit, .voisine > .nom').forEach((e, i) => e.style.setProperty('--n', i)); const e = eye(([x]) => { if (x.isIntersecting) { e.disconnect(); s.classList.add('la'); } }, { rootMargin: '0px 0px -22% 0px' }); e.observe(s); });
+  all('[data-finale]').forEach(s => { const e = eye(([x]) => { if (x.isIntersecting) { e.disconnect(); s.classList.add('la'); } }, { threshold: .5 }); e.observe(s); });
   // On a phone the tile under the finger shows its other picture, without a press, and takes back the first one when the finger is elsewhere.
   const tiles = all('.tuile'); let under = null;
   if (tiles.length && matchMedia('(hover: none)').matches) for (const type of ['touchstart', 'touchmove']) page.addEventListener(type, e => {
