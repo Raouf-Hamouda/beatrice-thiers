@@ -1,6 +1,6 @@
 // The journey that opens the home page: through the opening of the Castle ring, into the garden of her film. Every
 // plant stands on its own there and sways; the moth flies among them, and opens its wings to leave.
-import { clamp, mix, smooth } from './pli.js?v=02a1ab2d';
+import { clamp, mix, smooth } from './pli.js?v=078084ce';
 
 const END = 1.32;   // how far the camera goes: the ring stands at 1
 // The drawings: size in the units of her film, and where the stem starts.
@@ -14,8 +14,14 @@ const GARDEN = [
 ];
 // The way of the moth among the flowers, a loop.
 const WAY = [[260, 414], [440, 330], [642, 444], [766, 300], [981, 250], [1238, 300], [1400, 400], [1330, 600], [1160, 540], [1010, 640], [820, 590], [600, 440], [420, 520]], LAP = 17000;
-const along = u => {
-  const n = WAY.length, x = (u - Math.floor(u)) * n, i = Math.floor(x), f = x - i, [a, b, c, d] = [-1, 0, 1, 2].map(k => WAY[(i + k + n) % n]);
+// Among the pine cones, in shares of the window, and through the ring, in shares of the ring.
+const AMONG = [[.16, .60], [.30, .56], [.44, .50], [.58, .44], [.74, .40], [.86, .46], [.78, .56], [.60, .58], [.42, .64], [.26, .68]];
+const THROUGH = [[-.42, .55], [-.12, .72], [.22, .66], [.55, .52], [.86, .40], [1.25, .22], [1.40, .50], [1.05, .95], [.50, 1.10], [-.10, 1.02]];
+// The drawings of the second scene, in the units of her film.
+const PINES = { 'branche-1': [999, 430], 'branche-2': [648, 280], lotus: [385, 274], palmes: [921, 470] };
+const chance = n => [1, 2, 3].map(k => { const v = Math.sin(n * 127.1 + k * 311.7) * 43758.5453; return v - Math.floor(v); });   // always the same
+const along = (u, WAY_ = WAY) => {
+  const n = WAY_.length, x = (u - Math.floor(u)) * n, i = Math.floor(x), f = x - i, [a, b, c, d] = [-1, 0, 1, 2].map(k => WAY_[(i + k + n) % n]);
   return [0, 1].map(k => .5 * (2 * b[k] + (c[k] - a[k]) * f + (2 * a[k] - 5 * b[k] + 4 * c[k] - d[k]) * f * f + (3 * b[k] - a[k] - 3 * c[k] + d[k]) * f * f * f));
 };
 
@@ -43,14 +49,14 @@ export class Garden {
   }
 
   // The night and its plants, seen with `view`, inside `hole` if there is one.
-  plants(view, now, { hole, mask } = {}) {
+  plants(view, now, { hole, mask, veil = 1 } = {}) {
     const { press } = this, { w, h, lean } = this.stage, [k, left, top] = this.garden, [z, tx, ty] = view, [hx, hy] = this.heart, wind = lean[0] * .05;
     press.layer(null, hole || [0, 0, w, h], { tint: [0, 0, 0], hole, mask });
     for (const [n, [kind, x, y, size, mirror, light, depth]] of GARDEN.entries()) {
       const t = this.stage.desk.pictures.get(`/beatrice-thiers/jardin/${kind}.webp`)?.t; if (!t) continue;
       const [W, H, u, v] = KINDS[kind], own = z * mix(1, z, (depth - .5) * .42), cx = hx * z + tx, cy = hy * z + ty, px = cx + (left + x * k - hx) * own, py = cy + (top + y * k - hy) * own, sw = W * size * k * own, sh = H * size * k * own, foot = mirror ? 1 - u : u;
       const sway = .030 * Math.sin(now / 1700 + n * 2.1) + .012 * Math.sin(now / 610 + n) + wind * (.4 + depth);
-      press.layer(t, [px - foot * sw, py - v * sh, sw, sh], { mirror, sway: mirror ? -sway : sway, shade: light, tint: [.05, .09, .09], hole, mask });
+      press.layer(t, [px - foot * sw, py - v * sh, sw, sh], { mirror, sway: mirror ? -sway : sway, shade: light, tint: [.05, .09, .09], hole, mask, veil });
     }
   }
 
@@ -64,13 +70,19 @@ export class Garden {
 }
 
 export class Voyage extends Garden {
-  constructor(stage) { super(stage); this.words_ = stage.scenes[1].querySelector('.titre'); }
+  constructor(stage) {
+    super(stage); this.words_ = stage.scenes[1].querySelector('.titre');
+    this.last = stage.scenes.findLastIndex(s => s.matches('.sc-jardin'));   // the garden, the pine cones, the ring
+    const ring = stage.scenes[this.last + 1].querySelector('.bijou img'); this.ring = { src: ring.dataset.source, stones: ring.dataset.etincelles.split(', ').map(p => p.split(' ').map(Number)).reverse(), r: ring.width / ring.height };
+    this.sources.push(...Object.keys(PINES).map(k => `/beatrice-thiers/jardin/${k}.webp`)); this.ready = Promise.all([this.ready, ...this.sources.slice(-4).map(s => stage.desk.picture(s)), stage.desk.picture(this.ring.src)]); this.sources.push(this.ring.src);
+  }
 
   // The words of the garden come with it and leave before it.
   words(arriving, p) { const o = arriving ? smooth(.74, .97, p) : 1 - smooth(.02, .18, p), g = this.words_.style; g.opacity = o.toFixed(3); g.transform = `scale(${(arriving ? .94 + .06 * o : 1 + .05 * (1 - o)).toFixed(4)})`; this.stage.scenes[1].classList.toggle('la', o > 0); }
-  // The words go up with the page, when it leaves without a fan.
-  follow(y) { const g = this.words_.style; g.opacity = 1; g.transform = `translateY(${y}px)`; this.stage.scenes[1].classList.add('la'); }
-  settle(i) { this.words_.style.opacity = this.words_.style.transform = ''; this.stage.scenes[1].classList.remove('la'); this.from = null; }
+  settle(i) {
+    this.words_.style.opacity = this.words_.style.transform = ''; this.stage.scenes[1].classList.remove('la'); this.from = null;
+    if (i < this.last) this.born = null; else if (i === this.last) this.born ??= performance.now();
+  }
   // While her name stands across the page, the header does not repeat it.
   threshold(on) { document.documentElement.classList.toggle('seuil', on); }
 
@@ -96,16 +108,94 @@ export class Voyage extends Garden {
     stage.legible((x, y) => stage.tone(0, (x - ox) / near, (y - oy) / near));
   }
 
-  moth(now) {
-    const [k, left, top] = this.garden, { w, h } = this.stage, p = along(now / LAP), q = along(now / LAP + .004), to = ([x, y]) => [clamp(left + x * k, w * .08, w * .92), clamp(top + y * k, h * .12, h * .88)], a = to(p), b = to(q);
-    return { at: a, heading: clamp((b[0] - a[0]) * .10, -1.1, 1.1) };
+  // From one scene of her film to the next, t from 0 to 1. The moth leads: it flies out of the first, then into the second.
+  pass(base, t) {
+    const { press, stage } = this, { w, h } = stage, now = performance.now(), out = smooth(0, .66, t), into = smooth(.26, 1, t);
+    press.begin(w, h, stage.quick * (stage.pace?.fine || 1)); press.layer(null, [0, 0, w, h], { tint: [0, 0, 0] });
+    if (out < 1) this.scene(base, now, { gone: out, veil: 1 - out });
+    if (into > 0) this.scene(base + 1, now, { come: into, veil: into });
+    const a = this.moth(now, base), b = this.moth(now, base + 1), u = smooth(0, .5, t), v = smooth(.5, 1, t);
+    if (t < .5) this.fly({ at: [mix(a.at[0], w * 1.12, u), mix(a.at[1], a.at[1] - h * .1, u)], heading: mix(a.heading, .7, Math.min(1, u * 4)), behind: 0 }, now);
+    else this.fly({ at: [mix(-w * .12, b.at[0], v), mix(h * .55, b.at[1], v)], heading: mix(.7, b.heading, v) }, now);
   }
-  leaving(t) { return this.from ||= this.moth(performance.now()).at; }
+  scene(i, now, { gone = 0, come = 1, veil = 1, view } = {}) {
+    if (i === 1) { const { w, h } = this.stage, k = 1 + .14 * gone; return this.plants(view || [k, w / 2 * (1 - k) - w * .10 * gone, h / 2 * (1 - k)], now, { veil }); }
+    return i === 2 ? this.pines(now, gone, come, veil) : this.jewel(now, gone, come, veil, view);
+  }
 
-  // The garden itself; once the moth starts to leave, the camera leans towards it.
-  draw(t = 0, now = performance.now()) {
+  // The branches come from the edge they grow from, the lotus and the palms from the ground; seeds of light drift between them.
+  pines(now, gone, come, veil) {
+    const { press } = this, { w, h, lean } = this.stage, tall = w / h < .82, k = tall ? Math.min(w / 320 * .38, h / 1250) : Math.min(h / 1080, w / 1767), g = tall ? k * .9 : k, off = 1 - come + gone * .6, b = tall ? w / 320 * .32 : k, out = tall ? 112 / .32 * b : 0;
+    const put = { 'branche-1': [(tall ? 353 : 440) * b - out, 0, b, -1, -1, .5], 'branche-2': [-out, 255 * b, b, -1, -.4, .8], lotus: tall ? [w * .04, h * .54, g * 1.15, -.3, 1, .9] : [Math.min(400 * k, w - 1000 * k - 390 * k), h - 280 * k, k, -.2, 1, .9], palmes: [w - (tall ? 850 : 995) * g, h - 469 * g, g, .3, 1, 1] };
+    for (const [n, [name, [x, y, z, dx, dy, near]]] of Object.entries(put).entries()) {
+      const t = this.stage.desk.pictures.get(`/beatrice-thiers/jardin/${name}.webp`)?.t; if (!t) continue;
+      const [W, H] = PINES[name], bob = Math.sin(now / 1900 + n * 1.7), ground = dy > 0;
+      press.layer(t, [x + dx * off * w * .16 * near - (ground ? lean[0] * 16 * near : 0), y + dy * off * h * .20 * near + (ground ? 0 : (bob - 1) * 3.5 * near), W * z, H * z], { veil, sway: ground ? .012 * bob + lean[0] * .03 : 0 });
+    }
+    for (let n = 0; n < 26; n++) {
+      const [a, b, c] = chance(n), u = (now / (9000 + 5000 * a) + b) % 1, x = w * (tall ? .3 + .8 * u : .5 + .6 * u), y = h * (tall ? .62 : .68) - h * .20 * c - h * .10 * u + Math.sin(now / 700 + n) * 5;
+      this.seed(x, y, (3.5 + 4 * a) * Math.max(1, h / 900), veil * Math.sin(Math.PI * u) * .9);
+    }
+  }
+  // A scale of folded paper, as small as a seed.
+  seed(x, y, size, veil) {
+    const { press } = this; this.scale ||= press.texture((() => { const c = document.createElement('canvas'), x = c.getContext('2d'), g = x.createLinearGradient(0, 0, 32, 0); c.width = c.height = 32; g.addColorStop(0, '#fff'); g.addColorStop(.5, '#fff'); g.addColorStop(.52, '#b9bcc4'); g.addColorStop(1, '#e8e9ee'); x.fillStyle = g; x.moveTo(3, 5); x.lineTo(29, 8); x.lineTo(14, 28); x.fill(); return c; })());
+    if (veil > .01) press.layer(this.scale, [x - size / 2, y - size / 2, size, size], { veil });
+  }
+  spot(name, stops) {
+    return (this.spots ||= {})[name] ||= this.press.texture((() => { const c = document.createElement('canvas'), x = c.getContext('2d'), g = x.createRadialGradient(128, 128, 0, 128, 128, 128); c.width = c.height = 256; for (const [at, colour] of stops) g.addColorStop(at, colour); x.fillStyle = g; x.fillRect(0, 0, 256, 256); return c; })());
+  }
+
+  // The blue night of her film, around the ring. An opaque picture that ends in black, with a grain finer than its steps.
+  glow() {
+    return this.glow_ ||= this.press.texture((() => {
+      const N = 384, c = document.createElement('canvas'), x = c.getContext('2d'); c.width = c.height = N; const d = x.createImageData(N, N);
+      for (let i = 0; i < N * N; i++) { const r = Math.hypot(i % N - N / 2 + .5, Math.floor(i / N) - N / 2 + .5) / (N / 2), q = Math.pow(1 - smooth(0, 1, r), 1.15); [38, 55, 63].forEach((v, k) => { d.data[i * 4 + k] = v * q + Math.random(); }); d.data[i * 4 + 3] = 255; }
+      x.putImageData(d, 0, 0); return c;
+    })());
+  }
+
+  // Éventail II, whole. The seeds of light come one group after the other, and each leaves a diamond in its place.
+  place() { const { w, h } = this.stage, r = this.ring.r, high = Math.min(h * .60, w * .70 / r); return [w / 2 - high * r / 2, h * .54 - high / 2, high * r, high]; }
+  jewel(now, gone, come, veil, view = [1, 0, 0]) {
+    const { press, stage } = this, { w, h, lean } = stage, [z, ox, oy] = view, grow = z * (mix(.94, 1, come) + .06 * gone), [l, t, wide, high] = this.place(), cx = (l + wide / 2) * z + ox, cy = (t + high / 2) * z + oy, W = wide * grow, H = high * grow, x0 = cx - W / 2, y0 = cy - H / 2;
+    const picture = stage.desk.pictures.get(this.ring.src)?.t, age = this.born ? now - this.born : -1;
+    const glow = this.glow(), G = Math.max(H * 1.35, 200);
+    press.layer(glow, [cx - Math.min(G * 1.7, w * 1.1), cy - G, Math.min(G * 3.4, w * 2.2), G * 2], { veil });
+    const m = gone || come < 1 || view[0] !== 1 ? null : this.moth(now, this.last); if (m?.behind) this.fly(m, now);
+    if (!picture) return;
+    press.layer(picture, [x0, y0, W, H], { veil, glance: [lean[0] * 7 + Math.sin(now / 1900) * .9, lean[1] * 7 + Math.cos(now / 2300) * .9] });
+    const bed = this.spot('creux', [[0, 'rgba(58,38,12,.97)'], [.45, 'rgba(84,57,20,.97)'], [.68, 'rgba(150,108,44,.95)'], [.84, 'rgba(196,150,72,.7)'], [1, 'rgba(210,165,85,0)']]);
+    this.ring.stones.forEach(([u, v], n) => {
+      const x = x0 + u * W, y = y0 + v * H, at = 900 + n * 330, set = clamp((age - at) / 260), d = W * (.070 + .014 * n / 6);
+      if (set < 1) press.layer(bed, [x - d / 2, y - d / 2, d, d], { veil: veil * (1 - set) });
+      for (let j = 0; j < 6; j++) {
+        const [a, b, c] = chance(n * 6 + j), f = smooth(0, 1, clamp((age - at + 1150 - j * 45) / 1100)), sx = x0 - W * (.10 + .42 * a) + Math.sin(now / 900 + j + n) * 8, sy = y0 + H * (.02 + .42 * b) + Math.cos(now / 1100 + j * 2) * 8, arc = Math.sin(Math.PI * f) * H * .10 * (c + .3);
+        if (f < 1) this.seed(mix(sx, x, f), mix(sy, y, f) - arc, H * .012 * (.7 + .6 * c), veil * smooth(.4, 1, come));
+      }
+      const flash = clamp((age - at) / 620); if (flash > 0 && flash < 1) { const q = W * .20 * Math.sin(Math.PI * Math.sqrt(flash)); press.layer(this.star(), [x - q / 2, y - q / 2, q, q], { veil: 1 - flash * flash }); }
+    });
+    if (m && !m.behind) this.fly(m, now);
+  }
+  star() {
+    return this.star_ ||= this.press.texture((() => { const c = document.createElement('canvas'), x = c.getContext('2d'), g = x.createRadialGradient(64, 64, 0, 64, 64, 64); c.width = c.height = 128; g.addColorStop(0, '#fff'); g.addColorStop(.12, 'rgba(255,250,236,.95)'); g.addColorStop(.3, 'rgba(255,240,215,.35)'); g.addColorStop(1, 'rgba(255,240,215,0)'); x.fillStyle = g; x.beginPath(); for (let i = 0; i < 8; i++) { const r = i % 2 ? 13 : 64, a = i * Math.PI / 4; x.lineTo(64 + r * Math.cos(a), 64 + r * Math.sin(a)); } x.fill(); return c; })());
+  }
+
+  // Where the moth is in each scene. In the last one it flies through the ring: behind the bar, then in front of the band.
+  moth(now, i = 1) {
+    const { w, h } = this.stage, turn = (way, lap, to) => { const p = to(along(now / lap, way)), q = to(along(now / lap + .004, way)); return { at: p, heading: clamp((q[0] - p[0]) * .10, -1.1, 1.1) }; };
+    if (i === 1) { const [k, left, top] = this.garden; return turn(WAY, LAP, ([x, y]) => [clamp(left + x * k, w * .08, w * .92), clamp(top + y * k, h * .12, h * .88)]); }
+    if (i === 2) return turn(AMONG, 15000, ([x, y]) => [x * w, y * h]);
+    const [l, t, wide, high] = this.place(), m = turn(THROUGH, 14000, ([x, y]) => [clamp(l + x * wide, 30, w - 30), t + y * high]), x = (m.at[0] - l) / wide; m.behind = m.heading > 0 && x < .5; return m;
+  }
+  fly(m, now) { const { stage } = this; stage.moth.draw(this.press, m.at, now, { flying: 1, heading: m.heading, size: stage.w < 700 ? 30 : 38, light: stage.light, metal: stage.items[this.last + 1].metal }); }
+  leaving() { return this.from ||= this.moth(performance.now(), this.last).at; }
+
+  // A scene at rest; once the moth starts to leave the last one, the camera leans towards it.
+  draw(t = 0, now = performance.now(), i = 1) {
     const { press, stage } = this, k = 1 + .30 * smooth(0, 1, t), [x, y] = this.from || [0, 0];
-    this.plants([k, x * (1 - k), y * (1 - k)], now);
-    if (t <= 0) { const m = this.moth(now); stage.moth.draw(press, m.at, now, { flying: 1, heading: m.heading, size: 38, light: stage.light, metal: stage.items[2].metal }); }
+    press.layer(null, [0, 0, stage.w, stage.h], { tint: [0, 0, 0] });
+    this.scene(i, now, t > 0 ? { view: [k, x * (1 - k), y * (1 - k)] } : {});
+    if (t <= 0 && i < this.last) this.fly(this.moth(now, i), now);
   }
 }

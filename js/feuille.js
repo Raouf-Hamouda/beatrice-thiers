@@ -1,8 +1,8 @@
 // A stage is a pile of pages. The jewel of a page stands in front of the paper and never folds; name and words are
 // printed on the paper. Scrolling makes the moth of the page open its wings: they are the next page, and carry its jewel.
-import { drawStone } from './pierres.js?v=02a1ab2d';
-import { Moth, SIZE } from './papillon.js?v=02a1ab2d';
-import { GOLD, ROSE_GOLD, WHITE_GOLD, clamp, fanFor, flatten, hourLight, mix, smooth } from './pli.js?v=02a1ab2d';
+import { drawStone } from './pierres.js?v=078084ce';
+import { Moth, SIZE } from './papillon.js?v=078084ce';
+import { GOLD, ROSE_GOLD, WHITE_GOLD, clamp, fanFor, flatten, hourLight, mix, smooth } from './pli.js?v=078084ce';
 
 const METALS = { or: GOLD, blanc: WHITE_GOLD, rose: ROSE_GOLD }, SEED = .042;   // the jewel between the wings of the moth, before it grows
 const PIXELS = 7e6;   // the drawing is as fine as the screen, up to this many pixels; less without a graphics card
@@ -215,6 +215,7 @@ export class Stage {
       if (part) return drawText(x, s.querySelector('.lettres'), { left: o.left, top: o.top + band[1] });
       for (const f of s.querySelectorAll('figure:not(.bijou)')) { const r = f.getBoundingClientRect(); x.fillStyle = getComputedStyle(f).backgroundColor; x.fillRect(r.left - o.left, r.top - o.top, r.width, r.height); }
       for (const m of s.querySelectorAll('figure:not(.bijou) img:not(.blanc)')) drawMedia(x, m, o);
+      for (const c of s.querySelectorAll('canvas.trace')) { const r = c.getBoundingClientRect(); if (c.width) x.drawImage(c, r.left - o.left, r.top - o.top, r.width, r.height); }
       if (i === this.filming) for (const v of s.querySelectorAll('video.joue')) if (v.readyState > 1) drawMedia(x, v, o);
       drawBorders(x, s, o); drawText(x, s, o);
       if (this.withHead) printHead(x, this.head, { left: 0, top: 0 });
@@ -240,7 +241,7 @@ export class Stage {
   // Page i as it stands. Its photographs are elements of the page and lie over the canvas, unless `whole` asks for a picture of everything.
   still(i, { whole, now, only } = {}) {
     const s = this.items[i];
-    if (this.voyage && i === 1) return this.voyage.draw(0, now);
+    if (this.night_(i)) return this.voyage.draw(0, now, i);
     this.press.paper({ page: whole ? this.print(i) : s.jewel ? this.print(i, 'lettres') : null });
     if (whole && i === this.current) this.filmed(i);
     this.dress(i, { now, only });
@@ -278,9 +279,12 @@ export class Stage {
     return this.frozen;
   }
 
+  // The pages of her film, from the garden to the ring: they are drawn whole, on black.
+  night_(i) { return this.voyage && i >= 1 && i <= this.voyage.last; }
+
   // How light page i is at a point: white paper, or the photograph that lies there.
   tone(i, x, y) {
-    if (this.voyage && i === 1) return 0;
+    if (this.night_(i)) return 0;
     for (const { x: l, y: t, w, h, tones, all } of this.items[i]?.plates || []) if (x > l && x < l + w && y > t && y < t + h) {
       const n = Math.sqrt(tones.length), [u, v] = [(x - all[0]) / all[2], (y - all[1]) / all[3]].map(q => clamp(Math.floor(q * n), 0, n - 1));
       return parseInt(tones[v * n + u], 16) / 15;
@@ -300,19 +304,18 @@ export class Stage {
   turn(base, t) {
     const { voyage } = this;
     if (voyage && base === 0) { voyage.words(true, t); return voyage.enter(t); }
+    if (voyage && base < voyage.last) { if (base === 1) voyage.words(false, t); this.legible(() => 0); return voyage.pass(base, t); }
     if (this.soft) return this.slide(base, t);
-    if (voyage && base === 1) voyage.words(false, t);
-    if (voyage && base === 1) return this.over(() => 0, 2, this.arrive(2, t, voyage.leaving(t), null, { beneath: () => voyage.draw(t) }));
+    if (voyage && base === voyage.last) return this.over(() => 0, base + 1, this.arrive(base + 1, t, voyage.leaving(t), null, { beneath: () => voyage.draw(t, performance.now(), base) }));
     this.over((x, y) => this.tone(base, x, y), base + 1, this.arrive(base + 1, t, this.items[base].perch, this.freeze(base)));
   }
 
   // The same without a fan: the two pages go up together, as in any other page, below the header.
   slide(base, t) {
-    const { press, w, h, voyage } = this, next = base + 1, up = h * smooth(0, 1, t), now = performance.now(), garden = voyage && base === 1, top = garden ? 0 : this.brow, paper = garden ? this.night ||= this.photograph(() => voyage.draw(0, now)) : this.freeze(base);
+    const { press, w, h, voyage } = this, next = base + 1, up = h * smooth(0, 1, t), now = performance.now(), garden = voyage && base === voyage.last, top = garden ? 0 : this.brow, paper = garden ? this.night ||= this.photograph(() => voyage.draw(0, now, base)) : this.freeze(base);
     press.begin(w, h, this.quick * pace.fine); press.paper({}); press.only(0, top, w, h - top);
     press.layer(paper, [0, h - up, w, -h]); press.layer(this.print(next), [0, h - up, w, h]);
     const [x, y] = this.items[next].heart; this.dress(next, { now, at: [x, y + h - up] });
-    if (garden) voyage.follow(-up);
     this.legible((x, y) => y < top ? 1 : y < h - up ? this.tone(base, x, y + up) : this.tone(next, x, y - h + up));
   }
   // What `draw` draws, kept as one picture.
@@ -372,7 +375,7 @@ export class Stage {
   async prepare(i) {
     const s = this.items[i]; if (!s) return;
     if (this.press.soft) reveal(this.scenes[i]); else for (const e of this.scenes[i].querySelectorAll('picture:not(:has(.blanc))')) reveal(e);
-    await Promise.all([document.fonts.ready, i < 3 ? this.garden?.ready : null, ...this.prints.has(i) ? [] : [...this.scenes[i].querySelectorAll('figure:not(.bijou) img:not(.blanc)')].map(m => develop(m, this.quick)), ...[s.src, s.fire, s.shade, ...s.stands.map(x => x.src)].filter(Boolean).map(src => this.desk.picture(src, true, s.need))]);
+    await Promise.all([document.fonts.ready, i < 5 ? this.garden?.ready : null, ...this.prints.has(i) ? [] : [...this.scenes[i].querySelectorAll('figure:not(.bijou) img:not(.blanc)')].map(m => develop(m, this.quick)), ...[s.src, s.fire, s.shade, ...s.stands.map(x => x.src)].filter(Boolean).map(src => this.desk.picture(src, true, s.need))]);
   }
 
   // Pages within reach of page i, nearest first, those to come before those already seen.
@@ -409,7 +412,7 @@ export class Stage {
     if (this.filming !== undefined) { const f = this.filming; this.filming = undefined; this.stale(f); }
     this.current = i; this.arrived = performance.now(); this.folding = this.breathed = false; this.painted = ''; this.view.classList.remove('plie');
     // Without a graphics card a page at rest is shown by the browser itself, at full sharpness: the drawing only serves to move.
-    this.plain = this.press.soft && !(this.voyage && i === 1); this.view.classList.toggle('nette', this.plain);
+    this.plain = this.press.soft && !this.night_(i); if (this.night_(i)) { this.press.forget(this.night); this.night = null; } this.view.classList.toggle('nette', this.plain);
     this.scenes.forEach((s, j) => s.classList.toggle('visible', j === i)); this.ready(i); this.voyage?.settle(i); this.legible((x, y) => this.tone(i, x, y));
     this.root.dispatchEvent(new CustomEvent('scene', { detail: i }));
   }
@@ -417,12 +420,12 @@ export class Stage {
   // Prints the neighbours while nothing moves, so the wings never open on a slow frame.
   ahead() {
     clearTimeout(this.later);
-    const wanted = () => this.around(this.current).filter(j => !(this.voyage && j === 1) && !this.prints.has(j) && [this.items[j].src, ...this.items[j].stands.map(x => x.src)].every(src => !src || this.desk.pictures.get(src)?.t));
+    const wanted = () => this.around(this.current).filter(j => !this.night_(j) && !this.prints.has(j) && [this.items[j].src, ...this.items[j].stands.map(x => x.src)].every(src => !src || this.desk.pictures.get(src)?.t));
     this.later = setTimeout(() => {
       if (this.folding || !this.opened || this.gone || this.press.lost) return;
       const j = wanted()[0], i = this.current; if (j !== undefined) { this.print(j); return this.ahead(); }
       // The page that is about to be covered is kept as one picture, then drawn again as it stands.
-      const kept = this.voyage && i < 2 ? i === 0 && this.voyage.keep() : i < this.scenes.length - 1 && this.frozenOf !== this.key(i) && this.freeze(i);
+      const kept = this.voyage && i <= this.voyage.last ? i === 0 && this.voyage.keep() : i < this.scenes.length - 1 && this.frozenOf !== this.key(i) && this.freeze(i);
       if (this.rehearse(i) || kept) { this.painted = ''; this.wake(); if (!this.plain) { this.press.begin(this.w, this.h, this.fine); this.still(i); } }
       this.ready(i - 1, i, i + 1);
     }, 140);
@@ -433,7 +436,7 @@ export class Stage {
   rehearse(i) {
     if (this.learned || i >= this.scenes.length - 1) return false;
     this.learned = true;
-    for (const base of this.voyage && i === 0 ? [0, 1] : [i]) for (const t of [.1, .5]) { this.stringsOf = null; this.turn(base, t); }
+    for (const base of this.voyage && i === 0 ? [0, 1, 2, this.voyage.last] : [i]) for (const t of [.1, .5]) { this.stringsOf = null; this.turn(base, t); }
     this.voyage?.settle(i); this.legible((x, y) => this.tone(i, x, y)); return true;
   }
 
@@ -451,8 +454,8 @@ export class Stage {
 
   // Small lives of a page at rest: the wings of the moth, and the garden behind the opening of the ring.
   breathe(i, now) {
-    const s = this.items[i], { press } = this, last = i === this.scenes.length - 1, garden = this.voyage && i === 1;
-    if (garden) { press.begin(this.w, this.h, this.quick * pace.fine); return this.voyage.draw(0, now); }
+    const s = this.items[i], { press } = this, last = i === this.scenes.length - 1, garden = this.night_(i);
+    if (garden) { press.begin(this.w, this.h, this.quick * pace.fine); return this.voyage.draw(0, now, i); }
     const spots = [], cue = s.jewel && !last; if (cue) spots.push([s.perch[0] - 62, s.perch[1] - 58, 124, 112]);
     if (this.garden && i === 0) spots.push(this.garden.opening());
     const age = now - this.arrived, sparks = s.sparks && age < 2900; if (sparks) { const xs = [s.perch[0], ...s.sparks.map(p => p[0])], ys = [s.perch[1], ...s.sparks.map(p => p[1])], l = Math.min(...xs) - 80, t = Math.min(...ys) - 80; spots.unshift([l, t, Math.max(...xs) - l + 80, Math.max(...ys) - t + 60]); }
@@ -475,20 +478,20 @@ export class Stage {
     if (!idle) this.settled = undefined; else this.settled ??= clamp(this.towards < 0 ? Math.ceil(led - ahead) : Math.floor(led + ahead), 0, last);
     const goal = idle ? this.settled : led;
     // The drawing follows the hand, but never so fast that a movement becomes a flash.
-    const least = dt / (!this.folding ? FAN : this.voyage && this.between === 0 ? JOURNEY : this.soft ? SLIDE : FAN);
+    const least = dt / (!this.folding ? FAN : this.voyage && this.between < this.voyage.last ? (this.between ? 850 : JOURNEY) : this.soft ? SLIDE : FAN);
     this.shown = clamp(this.shown + clamp((goal - this.shown) * (1 - Math.exp(-dt / (idle ? 190 : 75))), -least, least), 0, last);
     if (Math.abs(goal - this.shown) < (TOUCH.matches && idle ? .05 : .0008)) this.shown = goal;   // the wings are flat before the count is round
     if (TOUCH.matches && idle && !gone && Math.abs(this.shown - place) < 1) this.led = this.shown;   // where a finger would catch it
     // Once the page is there the scrollbar joins it, unseen: the next gesture starts from the page itself.
     if (idle && this.shown === goal && !gone) { if (Math.abs(place - goal) > .002) this.goTo(goal); this.led = goal; this.placed = this.place(); }
     if (Math.round(this.shown) !== this.nearest) this.load();
-    this.voyage?.threshold(this.shown < .5); if (this.voyage) this.dark(this.shown > .45 && this.shown < 1.5);
+    this.voyage?.threshold(this.shown < .5); if (this.voyage) this.dark(this.shown > .45 && this.shown < this.voyage.last + .5);
     const base = Math.min(Math.floor(this.shown), this.scenes.length - 1), f = this.shown - base, t = clamp((f - .06) / .88);
     const box = this.view.getBoundingClientRect(), seen = box.bottom > 0 && box.top < innerHeight && !document.hidden;
     this.onLeave?.(box.top < -1);
     if (seen || this.current === undefined) {
       if (t <= 0 || t >= 1) {
-        const i = t >= 1 ? base + 1 : base, garden = this.voyage && i === 1; this.rest(i);
+        const i = t >= 1 ? base + 1 : base, garden = this.night_(i); this.rest(i);
         // Full finesse only once the hand has stopped: a page that is merely crossed stays as light as the movement.
         const finesse = idle ? this.fine : Math.min(this.fine, this.quick * pace.fine), state = `${i} ${this.w} ${this.h} ${finesse}`;
         if (this.plain) this.breathed = true;
@@ -502,7 +505,7 @@ export class Stage {
           // The page that is left may hold a film: it leaves with the image the film was at.
           const here = this.current; if (here !== undefined && this.scenes[here].querySelector('video.joue')) { if (here === base) this.frozenOf = null; else { this.filming = here; this.stale(here); } }
           // Two gestures in a row: the first page opens as a fan, the next one simply follows.
-          const fan = !(this.voyage && base === 0); this.soft = fan && now < this.desk.rest; if (fan && !this.soft) this.desk.rest = now + APART;
+          const fan = !(this.voyage && base < this.voyage.last); this.soft = fan && now < this.desk.rest; if (fan && !this.soft) this.desk.rest = now + APART;
         }
         this.turn(base, t);
         if (!this.folding) { this.folding = true; this.view.classList.add('plie'); this.view.classList.remove('nette'); this.root.dispatchEvent(new CustomEvent('scene', { detail: -1 })); }

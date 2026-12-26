@@ -1,12 +1,13 @@
-import { createPress } from './pli.js?v=02a1ab2d';
-import { AVIF, Stage, pace, reveal } from './feuille.js?v=02a1ab2d';
-import { Garden, Voyage } from './voyage.js?v=02a1ab2d';
-import { Views } from './vues.js?v=02a1ab2d';
-import { createGuide } from './guide.js?v=02a1ab2d';
-import { createLoupe } from './loupe.js?v=02a1ab2d';
-import { cutStones } from './pierres.js?v=02a1ab2d';
-import { createPurchase } from './achat.js?v=02a1ab2d';
-import { createTravel } from './aller.js?v=02a1ab2d';
+import { createPress } from './pli.js?v=078084ce';
+import { AVIF, Stage, pace, reveal } from './feuille.js?v=078084ce';
+import { Garden, Voyage } from './voyage.js?v=078084ce';
+import { Views } from './vues.js?v=078084ce';
+import { createGuide } from './guide.js?v=078084ce';
+import { createLoupe } from './loupe.js?v=078084ce';
+import { cutStones } from './pierres.js?v=078084ce';
+import { createPurchase } from './achat.js?v=078084ce';
+import { Drawing } from './dessin.js?v=078084ce';
+import { createTravel } from './aller.js?v=078084ce';
 
 const html = document.documentElement, head = document.querySelector('.tete'), still = matchMedia('(prefers-reduced-motion: reduce)');
 const store = (() => { try { sessionStorage.setItem('_', 1); return sessionStorage; } catch { return { getItem() {}, setItem() {} }; } })();
@@ -54,7 +55,7 @@ let harpsichord = null, playing = false;
 const onPluck = (scene, x) => harpsichord && harpsichord.ctx.state === 'running' && harpsichord.pluck(scene, x);
 const soundSigns = () => document.querySelectorAll('[data-son]').forEach(b => { b.setAttribute('aria-pressed', playing); b.setAttribute('aria-label', playing ? b.dataset.off : b.dataset.on); });
 async function sound(on, greet) {
-  if (on && !harpsichord) harpsichord = (await import( './son.js?v=02a1ab2d')).createHarpsichord();
+  if (on && !harpsichord) harpsichord = (await import( './son.js?v=078084ce')).createHarpsichord();
   if (harpsichord) await (on ? harpsichord.ctx.resume() : harpsichord.ctx.suspend());
   if (on && greet) harpsichord.chord();
   playing = on; store.setItem('son', on ? 1 : 0); soundSigns();
@@ -141,6 +142,8 @@ function mount(page, stage) {
 }
 mount.stage = (root, header) => {
   const s = new Stage(root, desk, { onPluck, head: header }); desk.stages.add(s); s.pace = pace; s.onLeave = gone => html.classList.toggle('hors-feuille', gone);
+  const sketch = root.querySelector('img[src*="sm-dessin"], img[data-src*="sm-dessin"]');
+  if (sketch) { const i = s.scenes.indexOf(sketch.closest('.scene')), d = new Drawing(sketch, () => s.stale(i)); d.ready.catch(() => {}); root.addEventListener('scene', e => { if (e.detail === i) d.play(); }); new ResizeObserver(() => d.draw()).observe(sketch.closest('figure')); }
   if (root.querySelector('.sc-jardin')) s.voyage = s.garden = new Voyage(s); else if (root.querySelector('[data-trou]')) s.garden = new Garden(s);
   return s;
 };
