@@ -1,6 +1,6 @@
 // The journey that opens the home page: through the opening of the Castle ring, into the garden of her film. Every
 // plant stands on its own there and sways; the moth flies among them, and opens its wings to leave.
-import { clamp, mix, smooth } from './pli.js?v=97b907bf';
+import { clamp, mix, smooth } from './pli.js?v=63b0b49a';
 
 const END = 1.32;   // how far the camera goes: the ring stands at 1
 // The drawings: size in the units of her film, and where the stem starts.
@@ -37,7 +37,8 @@ export class Garden {
 
   measure() {
     const { w, h, items } = this.stage, ring = items[0].jewel, img = this.stage.scenes[0].querySelector('.bijou img'), [u, v, uw, vh] = img.dataset.trou.split(' ').map(Number), tall = w / h < .82;
-    const k = tall ? h * .54 / 907 : Math.min(w * .96 / 1728, h * (w / h < 1.35 ? .6 : .72) / 907), left = w / 2 - k * 1920 * .478, top = (tall ? h * .13 : h * .085) - k * 22;
+    const k = tall ? Math.min(h * .54 / 907, w / 872) : Math.min(w * .96 / 1728, h * (w / h < 1.35 ? .6 : .72) / 907), left = w / 2 - k * (tall ? 987 : 1920 * .478),   // upright, the three flowers are in the window
+       top = (tall ? h * .13 : h * .085) - k * 22;
     this.hole = [ring[0] + (u + uw / 2) * ring[2], ring[1] + (v + vh / 2) * ring[3]]; this.box = [ring[0] + u * ring[2], ring[1] + v * ring[3], uw * ring[2], vh * ring[3]];
     this.garden = [k, left, top]; this.heart = [w / 2, top + k * 455]; this.rest = this.flight(0).into;
   }
@@ -51,14 +52,14 @@ export class Garden {
   }
 
   // The night and its plants, seen with `view`, inside `hole` if there is one.
-  plants(view, now, { hole, mask, veil = 1 } = {}) {
+  plants(view, now, { hole, mask, veil = 1, ground = true, glow } = {}) {
     const { press } = this, { w, h, lean } = this.stage, [k, left, top] = this.garden, [z, tx, ty] = view, [hx, hy] = this.heart, wind = lean[0] * .05;
-    press.layer(null, hole || [0, 0, w, h], { tint: [0, 0, 0], hole, mask });
+    if (ground) press.layer(null, hole || [0, 0, w, h], { tint: [0, 0, 0], hole, mask, glow });
     for (const [n, [kind, x, y, size, mirror, light, depth]] of GARDEN.entries()) {
       const t = this.stage.desk.pictures.get(`/beatrice-thiers/jardin/${kind}.webp`)?.t; if (!t) continue;
       const [W, H, u, v] = KINDS[kind], own = z * mix(1, z, (depth - .5) * .42), cx = hx * z + tx, cy = hy * z + ty, px = cx + (left + x * k - hx) * own, py = cy + (top + y * k - hy) * own, sw = W * size * k * own, sh = H * size * k * own, foot = mirror ? 1 - u : u;
       const sway = .030 * Math.sin(now / 1700 + n * 2.1) + .012 * Math.sin(now / 610 + n) + wind * (.4 + depth);
-      press.layer(t, [px - foot * sw, py - v * sh, sw, sh], { mirror, sway: mirror ? -sway : sway, shade: light, tint: [.05, .09, .09], hole, mask, veil });
+      press.layer(t, [px - foot * sw, py - v * sh, sw, sh], { mirror, sway: mirror ? -sway : sway, shade: light, tint: [.05, .09, .09], hole, mask, veil, glow });
     }
   }
 
@@ -102,40 +103,43 @@ export class Voyage extends Garden {
     const { press, stage } = this, { w, h } = stage, now = performance.now(), f = this.flight(p), [near, ox, oy] = f.out, s = stage.items[0];
     this.keep();
     press.begin(w, h, stage.quick * (stage.pace?.fine || 1));
-    if (f.s > .965) this.plants(f.into, now);
+    const b = this.moth(now, 1), v = smooth(.40, 1, p), at = [mix(w * .86, b.at[0], v) - w * .16 * Math.sin(Math.PI * v), mix(h * 1.34, b.at[1], v)], glow = this.light(at, smooth(.45, 1, p));
+    if (f.s > .965) this.plants(f.into, now, { glow });
     else {
       const ring = s.jewel, r = [ring[0] * near + ox, ring[1] * near + oy, ring[2] * near, ring[3] * near], pic = src => stage.desk.pictures.get(src)?.t;
       press.layer(this.wall, [ox, oy + h * near, w * near, -h * near], { blur: 0 });
-      this.plants(f.into, now, { hole: r, mask: pic('/beatrice-thiers/bijoux/castle-ouverture.webp') });
+      this.plants(f.into, now, { hole: r, mask: pic('/beatrice-thiers/bijoux/castle-ouverture.webp'), glow });
       press.layer(pic(s.src), r, { blur: f.blur, mask: pic(s.fire), fire: 1 - smooth(1.12, 1.7, near) });
       if (p < .12) stage.moth.draw(press, [s.perch[0] * near + ox, s.perch[1] * near + oy - 260 * smooth(0, .12, p)], now, { flying: 1, heading: .5, size: stage.perched(), veil: 1 - smooth(.06, .12, p), shadow: 0 });
     }
+    if (v > 0) this.fly({ at, heading: mix(-.5, b.heading, smooth(.6, 1, v)) }, now, mix(4.2, 1, smooth(0, .92, v)));
     stage.legible((x, y) => stage.tone(0, (x - ox) / near, (y - oy) / near));
   }
 
   // From one scene of her film to the next, t from 0 to 1. The moth leads: it flies out of the first, then into the second.
   pass(base, t) {
     const { press, stage } = this, { w, h } = stage, now = performance.now(), out = smooth(0, .66, t), into = smooth(.26, 1, t);
-    press.begin(w, h, stage.quick * (stage.pace?.fine || 1)); press.layer(null, [0, 0, w, h], { tint: [0, 0, 0] });
-    if (out < 1) this.scene(base, now, { gone: out, veil: 1 - out });
-    if (into > 0) this.scene(base + 1, now, { come: into, veil: into });
-    const a = this.moth(now, base), b = this.moth(now, base + 1), u = smooth(0, .5, t), v = smooth(.5, 1, t);
-    if (t < .5) this.fly({ at: [mix(a.at[0], w * 1.12, u), mix(a.at[1], a.at[1] - h * .1, u)], heading: mix(a.heading, .7, Math.min(1, u * 4)), behind: 0 }, now);
-    else this.fly({ at: [mix(-w * .12, b.at[0], v), mix(h * .55, b.at[1], v)], heading: mix(.7, b.heading, v) }, now);
+    const a = this.moth(now, base), b = this.moth(now, base + 1), u = smooth(0, .5, t), v = smooth(.5, 1, t), m = t < .5 ? { at: [mix(a.at[0], w * 1.12, u), mix(a.at[1], a.at[1] - h * .1, u)], heading: mix(a.heading, .7, Math.min(1, u * 4)) } : { at: [mix(-w * .12, b.at[0], v), mix(h * .55, b.at[1], v)], heading: mix(.7, b.heading, v) }, glow = this.light(m.at, base + 1 === this.last ? 1 - into : 1);
+    press.begin(w, h, stage.quick * (stage.pace?.fine || 1)); press.layer(null, [0, 0, w, h], { tint: [0, 0, 0], glow });
+    if (out < 1) this.scene(base, now, { gone: out, veil: 1 - out, glow });
+    if (into > 0) this.scene(base + 1, now, { come: into, veil: into, glow });
+    this.fly(m, now, 1 + .5 * Math.sin(Math.PI * t));
   }
-  scene(i, now, { gone = 0, come = 1, veil = 1, view } = {}) {
-    if (i === 1) { const { w, h } = this.stage, k = 1 + .14 * gone; return this.plants(view || [k, w / 2 * (1 - k) - w * .10 * gone, h / 2 * (1 - k)], now, { veil }); }
-    return i === 2 ? this.pines(now, gone, come, veil) : this.jewel(now, gone, come, veil, view);
+  // The light the butterfly throws around it, on the night and on the plants.
+  light([x, y], strength = 1) { const { w, h } = this.stage; return [x, y, Math.max(150, Math.min(h * .34, w * .52)), strength]; }
+  scene(i, now, { gone = 0, come = 1, veil = 1, view, glow } = {}) {
+    if (i === 1) { const { w, h } = this.stage, k = 1 + .14 * gone; return this.plants(view || [k, w / 2 * (1 - k) - w * .10 * gone, h / 2 * (1 - k)], now, { veil, glow, ground: false }); }
+    return i === 2 ? this.pines(now, gone, come, veil, glow) : this.jewel(now, gone, come, veil, view);
   }
 
   // The branches come from the edge they grow from, the lotus and the palms from the ground; seeds of light drift between them.
-  pines(now, gone, come, veil) {
+  pines(now, gone, come, veil, glow) {
     const { press } = this, { w, h, lean } = this.stage, tall = w / h < .82, k = tall ? Math.min(w / 320 * .38, h / 1250) : Math.min(h / 1080, w / 1767), g = tall ? k * .9 : k, off = 1 - come + gone * .6, b = tall ? w / 320 * .32 : k, out = tall ? 112 / .32 * b : 0;
     const put = { 'branche-1': [(tall ? 353 : 440) * b - out, 0, b, -1, -1, .5], 'branche-2': [-out, 255 * b, b, -1, -.4, .8], lotus: tall ? [w * .04, h * .54, g * 1.15, -.3, 1, .9] : [Math.min(400 * k, w - 1000 * k - 390 * k), h - 280 * k, k, -.2, 1, .9], palmes: [w - (tall ? 850 : 995) * g, h - 469 * g, g, .3, 1, 1] };
     for (const [n, [name, [x, y, z, dx, dy, near]]] of Object.entries(put).entries()) {
       const t = this.stage.desk.pictures.get(`/beatrice-thiers/jardin/${name}.webp`)?.t; if (!t) continue;
       const [W, H] = PINES[name], bob = Math.sin(now / 1900 + n * 1.7), ground = dy > 0;
-      press.layer(t, [x + dx * off * w * .16 * near - (ground ? lean[0] * 16 * near : 0), y + dy * off * h * .20 * near + (ground ? 0 : (bob - 1) * 3.5 * near), W * z, H * z], { veil, sway: ground ? .012 * bob + lean[0] * .03 : 0 });
+      press.layer(t, [x + dx * off * w * .16 * near - (ground ? lean[0] * 16 * near : 0), y + dy * off * h * .20 * near + (ground ? 0 : (bob - 1) * 3.5 * near), W * z, H * z], { veil, glow, sway: ground ? .012 * bob + lean[0] * .03 : 0 });
     }
     for (let n = 0; n < 26; n++) {
       const [a, b, c] = chance(n), u = (now / (9000 + 5000 * a) + b) % 1, x = w * (tall ? .3 + .8 * u : .5 + .6 * u), y = h * (tall ? .62 : .68) - h * .20 * c - h * .10 * u + Math.sin(now / 700 + n) * 5;
@@ -190,14 +194,24 @@ export class Voyage extends Garden {
     if (i === 2) return turn(AMONG, 15000, ([x, y]) => [x * w, y * h]);
     const [l, t, wide, high] = this.place(), m = turn(THROUGH, 14000, ([x, y]) => [clamp(l + x * wide, 30, w - 30), t + y * high]), x = (m.at[0] - l) / wide; m.behind = m.heading > 0 && x < .5; return m;
   }
-  fly(m, now) { const { stage } = this; stage.moth.draw(this.press, m.at, now, { flying: 1, heading: m.heading, size: Math.min(78, Math.max(52, stage.w * .055)), shadow: 0 }); }
+  span() { return Math.min(84, Math.max(54, this.stage.w * .058)); }
+  fly(m, now, grow = 1) { this.stage.moth.draw(this.press, m.at, now, { flying: 1, heading: m.heading, size: this.span() * grow, shadow: 0 }); }
+  // The scales it leaves behind it, as in her film. Each was let go where the butterfly was a moment ago, and floats down since.
+  trail(now, i) {
+    const seen = smooth(0, 1100, now - (this.stage.arrived || 0)), size = this.span(), unit = Math.max(1, this.stage.h / 900);
+    for (let n = 0; n < 18 && seen > 0; n++) {
+      const [a, b, c] = chance(n + 40), life = 1500 + 1300 * a, age = (now + b * life) % life, u = age / life, [x, y] = this.moth(now - age, i).at;
+      this.seed(x + (c - .5) * size * 1.2 + Math.sin(age / 340 + n * 2) * 6 * unit, y + (a - .4) * size * .7 + (age * .020 + age * age * 6e-6) * unit, (3.2 + 4.2 * b) * unit, seen * Math.sin(Math.PI * Math.pow(u, .7)) * .95);
+    }
+  }
   leaving() { return this.from ||= this.moth(performance.now(), this.last).at; }
 
   // A scene at rest; once the moth starts to leave the last one, the camera leans towards it.
   draw(t = 0, now = performance.now(), i = 1) {
     const { press, stage } = this, k = 1 + .30 * smooth(0, 1, t), [x, y] = this.from || [0, 0];
-    press.layer(null, [0, 0, stage.w, stage.h], { tint: [0, 0, 0] });
-    this.scene(i, now, t > 0 ? { view: [k, x * (1 - k), y * (1 - k)] } : {});
-    if (t <= 0 && i < this.last) this.fly(this.moth(now, i), now);
+    const m = t <= 0 && i < this.last ? this.moth(now, i) : null, glow = m && this.light(m.at);
+    press.layer(null, [0, 0, stage.w, stage.h], { tint: [0, 0, 0], glow });
+    this.scene(i, now, t > 0 ? { view: [k, x * (1 - k), y * (1 - k)] } : { glow });
+    if (m) { this.trail(now, i); this.fly(m, now); }
   }
 }

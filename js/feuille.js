@@ -1,8 +1,8 @@
 // A stage is a pile of pages. The jewel of a page stands in front of the paper and never folds; name and words are
 // printed on the paper. Scrolling makes the moth of the page open its wings: they are the next page, and carry its jewel.
-import { drawStone } from './pierres.js?v=97b907bf';
-import { Moth, SIZE } from './papillon.js?v=97b907bf';
-import { GOLD, ROSE_GOLD, WHITE_GOLD, clamp, fanFor, flatten, hourLight, mix, smooth } from './pli.js?v=97b907bf';
+import { drawStone } from './pierres.js?v=63b0b49a';
+import { Moth, SIZE } from './papillon.js?v=63b0b49a';
+import { GOLD, ROSE_GOLD, WHITE_GOLD, clamp, fanFor, flatten, hourLight, mix, smooth } from './pli.js?v=63b0b49a';
 
 const METALS = { or: GOLD, blanc: WHITE_GOLD, rose: ROSE_GOLD }, SEED = .042;   // the jewel between the wings of the moth, before it grows
 const PIXELS = 7e6;   // the drawing is as fine as the screen, up to this many pixels; less without a graphics card
@@ -168,7 +168,14 @@ export class Stage {
     // A finger that rests on the glass still holds the page: nothing finishes by itself under it.
     for (const n of ['touchstart', 'touchend', 'touchcancel']) addEventListener(n, e => { this.held = e.touches.length > 0; this.lastScroll = this.touched = performance.now(); this.wake(); }, { passive: true, signal });
     addEventListener('pointermove', e => { this.touched = performance.now(); if (e.pointerType === 'mouse') this.lean = [e.clientX / innerWidth - .5, e.clientY / innerHeight - .5]; if (!this.running) this.wake(); }, { passive: true, signal });
-    document.addEventListener('visibilitychange', () => this.wake(), { signal });
+    // The keys that scroll turn one page at a time, like one notch of a wheel.
+    addEventListener('keydown', e => {
+      const way = { ArrowDown: 1, PageDown: 1, ArrowUp: -1, PageUp: -1, ' ': e.shiftKey ? -1 : 1 }[e.key], y = -this.root.getBoundingClientRect().top / this.h, last = this.scenes.length - 1;
+      if (!way || !this.opened || this.gone || this.press.lost || e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey || y > last + .01 || document.querySelector('dialog[open]') || e.target.closest?.(e.key === ' ' ? 'a, button, input, select, textarea' : 'input, select, textarea')) return;
+      const next = Math.round(y) + way; if (next < 0 || next > last) return;
+      e.preventDefault(); this.goTo(next, true);
+    }, { signal });
+    document.addEventListener('visibilitychange', () => { this.painted = ''; this.wake(); }, { signal });
     let wait; this.sizes = new ResizeObserver(() => { clearTimeout(wait); wait = setTimeout(() => this.measure(), 90); }); this.sizes.observe(this.view);
   }
 
@@ -391,8 +398,11 @@ export class Stage {
       await this.prepare(i); if (this.gone || this.round !== round) return;
       if (Math.abs(i - this.shown) < 2) { if (Math.round(this.shown) === i) this.painted = ''; this.ahead(); this.wake(); }
     }
-    this.desk.tidy(); for (const [name, t] of this.prints) if (Math.abs(parseInt(name) - here) > 2) { this.press.forget(t); this.prints.delete(name); }
+    this.desk.tidy(); for (const [name, t] of this.prints) if (Math.abs(parseInt(name) - here) > this.reach()) { this.press.forget(t); this.prints.delete(name); }
   }
+
+  // How many pages on each side are kept printed. A print weighs as much as the screen: a phone and a very large screen keep fewer.
+  reach() { return TOUCH.matches || this.w * this.h * this.quick * this.quick > 3.2e6 ? 1 : 2; }
 
   place() { return clamp(-this.root.getBoundingClientRect().top / this.h, 0, this.scenes.length - 1); }
   // A finger can catch a page that was finishing by itself, ahead of the scroll or behind it. The gesture then goes on from what is
@@ -423,7 +433,7 @@ export class Stage {
   // Prints the neighbours while nothing moves, so the wings never open on a slow frame.
   ahead() {
     clearTimeout(this.later);
-    const wanted = () => this.around(this.current).filter(j => !this.night_(j) && !this.prints.has(j) && [this.items[j].src, ...this.items[j].stands.map(x => x.src)].every(src => !src || this.desk.pictures.get(src)?.t));
+    const wanted = () => this.around(this.current, this.reach()).filter(j => !this.night_(j) && !this.prints.has(j) && [this.items[j].src, ...this.items[j].stands.map(x => x.src)].every(src => !src || this.desk.pictures.get(src)?.t));
     this.later = setTimeout(() => {
       if (this.folding || !this.opened || this.gone || this.press.lost) return;
       const j = wanted()[0], i = this.current; if (j !== undefined) { this.print(j); return this.ahead(); }
@@ -468,7 +478,7 @@ export class Stage {
     if (Math.abs(moved) > 1e-4) { this.towards = Math.sign(moved); this.settled = undefined; }
     // When scrolling stops between two pages the one it was going to comes. A short gesture is enough: a tenth of the way for a
     // finger, one notch of the wheel of a mouse.
-    const ahead = TOUCH.matches ? .9 : 1 - clamp(56 / this.h, .04, .2);
+    const ahead = TOUCH.matches ? .9 : 1 - clamp(36 / this.h, .025, .2);
     if (!idle) this.settled = undefined; else this.settled ??= clamp(this.towards < 0 ? Math.ceil(led - ahead) : Math.floor(led + ahead), 0, last);
     const goal = idle ? this.settled : led;
     // The drawing follows the hand, but never so fast that a movement becomes a flash. Whoever goes far is not kept waiting: the

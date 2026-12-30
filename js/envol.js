@@ -1,8 +1,8 @@
 // The end of the home page, after the end of her film. At night, a butterfly of mother-of-pearl flies through the garden; the
 // plants light up where it passes. It lands in the middle, shows itself, then its wings open until they are the lines of her
 // emblem, and the scales that come off them draw the ovals. Once it is over nothing is drawn any more.
-import { build, built, clamp, mix, smooth } from './pli.js?v=97b907bf';
-import { Butterfly, attitude } from './nacre.js?v=97b907bf';
+import { build, built, clamp, mix, smooth } from './pli.js?v=63b0b49a';
+import { Butterfly, attitude } from './nacre.js?v=63b0b49a';
 
 const LAND = 4.7, POSE = 1.35, OPEN = 1.5, SIGN = LAND + POSE + OPEN * .42, END = SIGN + 3.4;
 // Its way: time, then place in shares of the section and size, 1 being its size when it has landed.
@@ -63,7 +63,7 @@ const between = (keys, t) => {   // a smooth way through places that are not eve
 const oval = q => { const r = 342, x = 611 + r, y0 = 88 + r, y1 = 967 - r, arc = Math.PI * r / 2, side = y1 - y0, l = q * (4 * arc + 2 * side); if (l < arc) return [x + r * Math.sin(l / r), y0 - r * Math.cos(l / r)]; if (l < arc + side) return [x + r, y0 + l - arc]; if (l < 3 * arc + side) { const a = (l - arc - side) / r; return [x + r * Math.cos(a), y1 + r * Math.sin(a)]; } if (l < 3 * arc + 2 * side) return [x - r, y1 - (l - 3 * arc - side)]; const a = (l - 3 * arc - 2 * side) / r; return [x - r * Math.cos(a), y0 - r * Math.sin(a)]; };
 
 export class Flight {
-  constructor(root) { this.root = root; this.mark = root.querySelector('.embleme'); this.time = 0; this.scales = []; this.played = false; }
+  constructor(root) { this.root = root; this.mark = root.querySelector('.embleme'); this.time = 0; this.scales = []; }
 
   // Everything heavy is done before it is seen: the drawing programs, the plants, and one first image.
   prepare() { return this.ready ||= this.gather().catch(() => false); }
@@ -96,12 +96,12 @@ export class Flight {
   }
 
   async play() {
-    if (this.played) return; this.played = true;
-    if (!await this.prepare()) return this.finish(true);
+    if (this.flying || this.over) return; const mine = this.flying = {};
+    if (!await this.prepare()) return this.finish(true); if (this.flying !== mine) return;   // left while it was made ready
     const { root, canvas } = this; this.measure(); this.lead = null; this.draw(0, 0); root.prepend(canvas); let last = performance.now(), late = 0; this.time = 0;
-    this.sizes = new ResizeObserver(() => { this.measure(); if (this.over) this.draw(END, 0); }); this.sizes.observe(root);
+    this.sizes?.disconnect(); this.sizes = new ResizeObserver(() => { this.measure(); if (this.over) this.draw(END, 0); }); this.sizes.observe(root);
     const step = now => {
-      if (!canvas.isConnected || this.over) return this.sizes.disconnect();
+      if (!canvas.isConnected) return this.sizes.disconnect(); if (this.flying !== mine || this.over) return;
       const gap = now - last, dt = Math.min(gap, 50) / 1000; last = now; this.time += dt;   // a tab left and found again goes on where it was
       // It lands once the place where it lands is in the window: until then it stays in the air.
       if (this.time > LAND - .75 && !this.landing) { const r = this.mark.getBoundingClientRect(); if (r.top > -r.height * .3 && r.bottom < innerHeight + r.height * .3) this.landing = true; else { this.time -= dt; this.wait = (this.wait || 0) + dt; } }
@@ -114,7 +114,12 @@ export class Flight {
     requestAnimationFrame(step);
   }
   // The lines of the emblem are now those of the page. The garden stays as a still image behind them.
-  finish(plain) { this.over = true; this.root.classList.add('signee', 'posee'); if (plain) this.canvas?.remove(); else { this.scales = []; this.draw(END, 0); } }
+  finish(plain) { this.over = true; this.plain ||= plain; this.root.classList.add('signee', 'posee'); if (plain) this.canvas?.remove(); else { this.scales = []; this.draw(END, 0); } }
+  // It has gone out of the window: nothing is drawn any more, and the next time it starts from its first image.
+  rest() {
+    if (!this.flying || this.plain) return; this.flying = this.over = this.called = this.landing = false; this.time = this.wait = this.owed = 0; this.scales = []; this.lead = this.heading = null;
+    this.sizes?.disconnect(); this.canvas?.remove(); this.root.classList.remove('signee', 'posee');
+  }
   leave() { this.over = true; this.sizes?.disconnect(); this.gl?.getExtension('WEBGL_lose_context')?.loseContext(); }
 
   // The wings: quick strokes, a glide in the turn, slower strokes to land, then a slow breath. Down is quicker than up.

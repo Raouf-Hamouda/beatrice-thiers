@@ -1,6 +1,6 @@
 // The drawing of a jewel builds itself: the bars take their place around the ring, the stone comes down on them, the
 // chevrons open and the sapphires fall one by one. The pieces are cut out of the drawing itself, by SOURCE/dessins.py.
-import { clamp, smooth } from './pli.js?v=97b907bf';
+import { clamp, smooth } from './pli.js?v=63b0b49a';
 const LENGTH = 4600, back = t => 1 + 2.2 * Math.pow(t - 1, 3) + 1.2 * Math.pow(t - 1, 2);
 const load = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
 const START = { barre: p => p.n * 85, chevron: p => 1950 + p.n * 95, griffes: () => 1900, pierre: p => p.v === 'face' ? 1450 : 2650, goutte: p => 3150 + p.i * 230 };

@@ -129,6 +129,7 @@ input[type=range]::-moz-range-thumb { width: 26px; height: 26px; border: 0; bord
 .anime.trace .aile path:nth-child(3) { animation-delay: .16s; }
 .anime.trace .tb { animation: nettes .9s .4s both; }
 .signe-anime { position: relative; }
+.signe-anime > .embleme:first-child { position: relative; height: auto; }
 .signe-anime > .flou { position: absolute; inset: 0; opacity: 0; filter: blur(3px); will-change: opacity; }
 .ouverture .flou { animation: floues .9s .4s both; }
 @keyframes cercle { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
@@ -181,7 +182,7 @@ input[type=range]::-moz-range-thumb { width: 26px; height: 26px; border: 0; bord
 :root:not(.plis) .envol { display: none; }
 
 /* A jewel in front of its name */
-.heros { --nom: min(calc((100vw - 2 * var(--m)) / var(--em)), 34svh); --cap: calc(var(--nom) * .73); --haut: calc(var(--tete) + var(--u) * .85 + var(--nom) * .11 * var(--accent, 0)); --place: calc(100svh - var(--haut) - var(--cap) * .72 - var(--m)); --cote: max(19vw, 200px); --room: min(var(--large, 54vw), 100vw - 2 * (var(--m) + var(--cote))); --lh: calc(min(var(--place) * var(--taille), var(--room) / var(--r)) * var(--echelle, 1)); }
+.heros { --nom: min(calc((100vw - var(--barre, 0px) - 2 * var(--m)) / var(--em)), 34svh); --cap: calc(var(--nom) * .73); --haut: calc(var(--tete) + var(--u) * .85 + var(--nom) * .11 * var(--accent, 0)); --place: calc(100svh - var(--haut) - var(--cap) * .72 - var(--m)); --cote: max(19vw, 200px); --room: min(var(--large, 54vw), 100vw - var(--barre, 0px) - 2 * (var(--m) + var(--cote))); --lh: calc(min(var(--place) * var(--taille), var(--room) / var(--r)) * var(--echelle, 1)); }
 .lettres { position: absolute; top: var(--haut); left: var(--m); right: var(--m); font: 400 var(--nom)/.7 Thiers, Newsreader, serif; white-space: nowrap; color: var(--teinte); margin-left: -.0268em; }
 .lettres i { font-style: normal; }
 .lettres .blanc { width: .2em; }
@@ -532,7 +533,7 @@ html.dialogue .ouvre-menu { opacity: 0; transition: opacity .1s; }
   .scene .mots > * + * { margin-top: 12px; }
   .scene .faits { font-size: 15px; line-height: 21px; }
   /* One above the other: the name, the jewel in all the room that is left, the words. Whatever the window, nothing covers anything. */
-  .heros { --nom: min(calc((100vw - 2 * var(--m)) / var(--em)), 16svh); display: grid; grid-template: var(--tete) auto minmax(0, 1fr) auto auto / minmax(0, 1fr); }
+  .heros { --nom: min(calc((100vw - var(--barre, 0px) - 2 * var(--m)) / var(--em)), 16svh); display: grid; grid-template: var(--tete) auto minmax(0, 1fr) auto auto / minmax(0, 1fr); }
   .lettres { position: relative; inset: auto; grid-area: 2 / 1; margin: 14px var(--m) 0; }
   .place { display: block; grid-area: 3 / 1; position: relative; margin: 16px 0 18px; container-type: size; }
   .scene .bijou { --lh: calc(min(97cqh, 91cqw / var(--r), 56svh) * var(--taille) * var(--echelle, 1)); top: 50%; translate: -50% -50%; }
@@ -593,7 +594,7 @@ html.dialogue .ouvre-menu { opacity: 0; transition: opacity .1s; }
 @media (max-aspect-ratio: 1/1) and (max-height: 719px) { .heros.sc-mur .mots.gauche:nth-child(n) { display: none; } }
 /* Tall enough for a name on two lines, each as wide as the window. */
 @media (max-aspect-ratio: 3/5) and (min-height: 600px), (max-aspect-ratio: 7/10) and (min-height: 800px), (max-aspect-ratio: 1/1) and (min-height: 980px) {
-  .lettres .ligne { display: block; font-size: min(calc((100vw - 2 * var(--m)) / var(--el)), 31vw); line-height: .7; }
+  .lettres .ligne { display: block; font-size: min(calc((100vw - var(--barre, 0px) - 2 * var(--m)) / var(--el)), 31vw); line-height: .7; }
   .lettres .ligne + .ligne { margin-top: 14px; }
 }
 /* On touch screens what is touched is as large as a finger. The scroll itself belongs to the hand: nothing snaps it to a page. */
@@ -608,7 +609,7 @@ html.dialogue .ouvre-menu { opacity: 0; transition: opacity .1s; }
   .marque { gap: 0; }
   .marque .embleme { width: 70px; }
   .marque .nom { display: none; }
-  .heros { --nom: min(calc((100vw - 2 * var(--m)) / var(--em)), 30svh); --haut: calc(var(--tete) + 10px + var(--nom) * .11 * var(--accent, 0)); }
+  .heros { --nom: min(calc((100vw - var(--barre, 0px) - 2 * var(--m)) / var(--em)), 30svh); --haut: calc(var(--tete) + 10px + var(--nom) * .11 * var(--accent, 0)); }
   .heros { --cote: max(25vw, 176px); }
   .heros .gauche { width: 25vw; }
   .heros .droite { width: min(var(--cote), 18em); }
@@ -633,9 +634,9 @@ html.dialogue .ouvre-menu { opacity: 0; transition: opacity .1s; }
 }
 /* Low and narrow at once: the jewel takes the left of the window, the facts the right. */
 @media (max-height: 599px) and (min-aspect-ratio: 4/3) and (max-width: 719px), (max-height: 479.9px) and (min-aspect-ratio: 1.0001) and (max-width: 719px) {
-  .heros { --room: calc(100vw - 2 * var(--m) - var(--cote) - 16px); }
+  .heros { --room: calc(100vw - var(--barre, 0px) - 2 * var(--m) - var(--cote) - 16px); }
   .heros .gauche { display: none; }
-  .scene .bijou { left: calc((100vw - var(--cote) - 16px) / 2); }
+  .scene .bijou { left: calc((100vw - var(--barre, 0px) - var(--cote) - 16px) / 2); }
 }
 
 /* ---- The edges of the window. The page stops at its first and last line; nothing is pulled out beyond them. */
@@ -753,7 +754,7 @@ h1[tabindex="-1"] { outline: 0; }
 }
 
 /* The drawing that builds itself lies over its picture. */
-.trace { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+canvas.trace { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 
 /* Her emblem has just drawn itself at the end of the home: the foot of that page does not repeat it. */
 .page:has(.finale) .sceau { display: none; }

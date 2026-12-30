@@ -145,6 +145,7 @@ uniform vec4 uHole;                  // where the mask lies on the page
 uniform float uBlur, uVeil, uShade, uShadow, uFire, uSway, uMirror, uMasked, uPlain;
 uniform vec3 uTint;
 uniform vec2 uGlance;
+uniform vec4 uGlow;                  // a light that flies over the page: its place, how far it reaches, its strength
 out vec4 color;
 float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float soft(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(hash(i), hash(i + vec2(1., 0.)), f.x), mix(hash(i + vec2(0., 1.)), hash(i + 1.), f.x), f.y); }
@@ -154,7 +155,8 @@ void main() {
   uv.x += uSway * (1. - uv.y) * (1. - uv.y);    // a plant bends from its foot
   float mask = 1.;
   if (uMasked > .5) { vec2 m = (vAt - uHole.xy) / uHole.zw, o = abs(m - .5); mask = max(o.x, o.y) < .5 ? smoothstep(.2, .8, texture(uMask, m).r) : 0.; }
-  if (uPlain > .5) { color = vec4(uTint, 1.) * mask * uVeil; return; }
+  float near = 0.; if (uGlow.w > 0.) { vec2 d = (vAt - uGlow.xy) / uGlow.z; near = exp(-dot(d, d)); }
+  if (uPlain > .5) { color = vec4(uTint + (uGlow.w > 0. ? max(vec3(.075, .112, .126) * near * uGlow.w + (hash(gl_FragCoord.xy) - .5) / 255., 0.) : vec3(0.)), 1.) * mask * uVeil; return; }
   vec2 o = abs(uv - .5);
   if (max(o.x, o.y) > .5) { color = vec4(0.); return; }
   if (uShadow > 0.) { float a = textureLod(uPicture, uv, uBlur).a * uShadow * mask; color = vec4(uTint * a, a); return; }
@@ -170,7 +172,9 @@ void main() {
       vec3 flash = max(vec3(0.), cos(vec3(turn - .12, turn, turn + .12))); c.rgb += flash * flash * flash * lit * gem * .5 * c.a;
     }
   }
-  c.rgb *= mix(uTint, vec3(1.), uShade);
+  c.rgb *= mix(uTint, vec3(1.), uShade); 
+  // Under the light a leaf grows brighter and a white petal keeps its drawing; away from it the night is a little deeper.
+  if (uGlow.w > 0.) { float more = .85 * near * uGlow.w; c.rgb *= 1. - .13 * (1. - near) * uGlow.w; c.rgb = c.rgb * (1. + more) / (1. + more * c.rgb / max(c.a, .004)); }
   color = c * uVeil * mask;
 }`;
 
@@ -367,7 +371,7 @@ export function createPress(canvas) {
     gl.useProgram(layerP.p); gl.bindVertexArray(none);
     gl.uniform2f(u.uSize, W, H); gl.uniform4f(u.uRect, ...rect); gl.uniform4f(u.uHole, ...o.hole || [0, 0, 1, 1]); gl.uniform1f(u.uMasked, o.hole ? 1 : 0); gl.uniform1f(u.uPlain, t ? 0 : 1);
     gl.uniform1f(u.uBlur, o.blur || 0); gl.uniform1f(u.uVeil, o.veil ?? 1); gl.uniform1f(u.uShade, o.shade ?? 1); gl.uniform1f(u.uShadow, o.shadow || 0); gl.uniform1f(u.uFire, o.fire || 0);
-    gl.uniform1f(u.uSway, o.sway || 0); gl.uniform1f(u.uMirror, o.mirror ? 1 : 0); gl.uniform3f(u.uTint, ...o.tint || [0, 0, 0]); gl.uniform2f(u.uGlance, ...o.glance || [0, 0]);
+    gl.uniform1f(u.uSway, o.sway || 0); gl.uniform1f(u.uMirror, o.mirror ? 1 : 0); gl.uniform3f(u.uTint, ...o.tint || [0, 0, 0]); gl.uniform2f(u.uGlance, ...o.glance || [0, 0]); gl.uniform4f(u.uGlow, ...o.glow || [0, 0, 1, 0]);
     bind(0, u.uPicture, t); bind(1, u.uMask, o.mask); gl.activeTexture(gl.TEXTURE0); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   }
   return Object.defineProperties(press, Object.getOwnPropertyDescriptors({ gl, texture, keep, begin, get density() { return DPR; }, only, paper, fan, layer, aside, forget: t => t && gl.deleteTexture(t.tex) }));

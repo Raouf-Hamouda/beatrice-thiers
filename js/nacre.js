@@ -1,7 +1,7 @@
 // The butterfly, as a jewel: wings of pleated mother-of-pearl held by gold wire, a diamond in each cell of their border, a body
 // of polished gold. It has a real volume and one light, so it can be drawn as large as the window or as small as a thumbnail.
 // Its wings can also open flat until they are the three lines on each side of her emblem.
-import { build, built, mix, smooth } from './pli.js?v=97b907bf';
+import { build, built, mix, smooth } from './pli.js?v=63b0b49a';
 
 const COMMON = `#version 300 es
 precision highp float;

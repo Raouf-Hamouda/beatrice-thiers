@@ -1,17 +1,21 @@
-import { createPress } from './pli.js?v=97b907bf';
-import { AVIF, Stage, pace, reveal } from './feuille.js?v=97b907bf';
-import { Garden, Voyage } from './voyage.js?v=97b907bf';
-import { Views } from './vues.js?v=97b907bf';
-import { createGuide } from './guide.js?v=97b907bf';
-import { createLoupe } from './loupe.js?v=97b907bf';
-import { cutStones } from './pierres.js?v=97b907bf';
-import { createPurchase } from './achat.js?v=97b907bf';
-import { Drawing } from './dessin.js?v=97b907bf';
-import { Flight } from './envol.js?v=97b907bf';
-import { createTravel } from './aller.js?v=97b907bf';
+import { createPress } from './pli.js?v=63b0b49a';
+import { AVIF, Stage, pace, reveal } from './feuille.js?v=63b0b49a';
+import { Garden, Voyage } from './voyage.js?v=63b0b49a';
+import { Views } from './vues.js?v=63b0b49a';
+import { createGuide } from './guide.js?v=63b0b49a';
+import { createLoupe } from './loupe.js?v=63b0b49a';
+import { cutStones } from './pierres.js?v=63b0b49a';
+import { createPurchase } from './achat.js?v=63b0b49a';
+import { Drawing } from './dessin.js?v=63b0b49a';
+import { Flight } from './envol.js?v=63b0b49a';
+import { createTravel } from './aller.js?v=63b0b49a';
 
 const html = document.documentElement, head = document.querySelector('.tete'), still = matchMedia('(prefers-reduced-motion: reduce)');
 const store = (() => { try { sessionStorage.setItem('_', 1); return sessionStorage; } catch { return { getItem() {}, setItem() {} }; } })();
+
+// The scrollbar of a computer may take room beside the page, above all on Windows: what is as wide as the page leaves it out.
+const gutter = () => document.body.style.setProperty('--barre', `${matchMedia('(hover: hover)').matches ? Math.min(24, Math.max(0, innerWidth - html.clientWidth)) : 0}px`);
+gutter(); addEventListener('resize', gutter, { passive: true });
 
 // The drawing table: one canvas for the pages, and the pictures it uses. `rest` is the moment before which no other fan opens.
 const toile = Object.assign(document.createElement('canvas'), { className: 'toile' }); toile.setAttribute('aria-hidden', 'true');
@@ -63,7 +67,7 @@ let harpsichord = null, playing = false;
 const onPluck = (scene, x) => harpsichord && harpsichord.ctx.state === 'running' && harpsichord.pluck(scene, x);
 const soundSigns = () => document.querySelectorAll('[data-son]').forEach(b => { b.setAttribute('aria-pressed', playing); b.setAttribute('aria-label', playing ? b.dataset.off : b.dataset.on); });
 async function sound(on, greet) {
-  if (on && !harpsichord) harpsichord = (await import( './son.js?v=97b907bf')).createHarpsichord();
+  if (on && !harpsichord) harpsichord = (await import( './son.js?v=63b0b49a')).createHarpsichord();
   if (harpsichord) await (on ? harpsichord.ctx.resume() : harpsichord.ctx.suspend());
   if (on && greet) harpsichord.chord();
   playing = on; store.setItem('son', on ? 1 : 0); soundSigns();
@@ -114,9 +118,10 @@ function mount(page, stage) {
 
   // The end of a page builds itself when it is reached.
   all('[data-nait]').forEach(s => { s.querySelectorAll('.detail > .titre, dt, dd, .voisine > .petit, .voisine > .nom').forEach((e, i) => e.style.setProperty('--n', i)); const e = eye(([x]) => { if (x.isIntersecting) { e.disconnect(); s.classList.add('la'); } }, { rootMargin: '0px 0px -22% 0px' }); e.observe(s); });
-  // The closing film is made ready while the page above it is read, and starts when half of it is in the window.
+  // The closing film is made ready while the page above it is read, and starts when half of it is in the window. Like every film
+  // of the site it stops as soon as it is left, and starts from its first image when it is reached again.
   const flights = still.matches ? [] : all('[data-finale]').map(s => {
-    const film = new Flight(s), near = eye(([x]) => { if (x.isIntersecting) { near.disconnect(); film.prepare(); } }, { rootMargin: '250% 0px' }), here = eye(([x]) => { if (x.isIntersecting) { here.disconnect(); film.play(); } }, { threshold: .5 });
+    const film = new Flight(s), near = eye(([x]) => { if (x.isIntersecting) { near.disconnect(); film.prepare(); } }, { rootMargin: '250% 0px' }), here = eye(list => { const x = list.at(-1); if (!x.isIntersecting) film.rest(); else if (x.intersectionRatio >= .5) film.play(); }, { threshold: [0, .5] });
     near.observe(s); here.observe(s); return film;
   });
   // On a phone the tile under the finger shows its other picture, without a press, and takes back the first one when the finger is elsewhere.
