@@ -1,14 +1,14 @@
-import { createPress } from './pli.js?v=0ca84380';
-import { AVIF, Stage, pace, reveal } from './feuille.js?v=0ca84380';
-import { Garden, Voyage } from './voyage.js?v=0ca84380';
-import { Views } from './vues.js?v=0ca84380';
-import { createGuide } from './guide.js?v=0ca84380';
-import { createLoupe } from './loupe.js?v=0ca84380';
-import { cutStones } from './pierres.js?v=0ca84380';
-import { createPurchase } from './achat.js?v=0ca84380';
-import { Drawing } from './dessin.js?v=0ca84380';
-import { Flight } from './envol.js?v=0ca84380';
-import { createTravel } from './aller.js?v=0ca84380';
+import { createPress } from './pli.js?v=97b907bf';
+import { AVIF, Stage, pace, reveal } from './feuille.js?v=97b907bf';
+import { Garden, Voyage } from './voyage.js?v=97b907bf';
+import { Views } from './vues.js?v=97b907bf';
+import { createGuide } from './guide.js?v=97b907bf';
+import { createLoupe } from './loupe.js?v=97b907bf';
+import { cutStones } from './pierres.js?v=97b907bf';
+import { createPurchase } from './achat.js?v=97b907bf';
+import { Drawing } from './dessin.js?v=97b907bf';
+import { Flight } from './envol.js?v=97b907bf';
+import { createTravel } from './aller.js?v=97b907bf';
 
 const html = document.documentElement, head = document.querySelector('.tete'), still = matchMedia('(prefers-reduced-motion: reduce)');
 const store = (() => { try { sessionStorage.setItem('_', 1); return sessionStorage; } catch { return { getItem() {}, setItem() {} }; } })();
@@ -20,11 +20,11 @@ const wait = ms => new Promise(r => setTimeout(r, still.matches ? 0 : ms));
 const desk = {
   press: html.classList.contains('plis') ? attempt(() => createPress(toile)) : null, pictures: new Map(), rest: 0,
   // A jewel is named without its size. `need` is the number of pixels it really takes on this screen: the smallest file that covers it is fetched.
-  picture(src, mips = true, need = Math.min(devicePixelRatio || 1, 3) * (innerWidth < 900 ? innerWidth * .9 : innerHeight * .8)) {
+  picture(src, mips = true, need = Math.min(devicePixelRatio || 1, 3) * (innerWidth < 900 ? innerWidth * .9 : innerHeight * .8), fit = Infinity) {
     if (!src || !this.press) return Promise.resolve();
     if (!this.pictures.has(src)) {
       const entry = {}, file = /\.\w+$/.test(src) ? src : AVIF ? `${src}-${[800, 1200, 1700, 2400].find(v => v > need * .9) || 2400}.avif` : `${src}-1200.webp`;
-      entry.ready = fetch(file).then(r => r.blob()).then(b => createImageBitmap(b, { premultiplyAlpha: 'premultiply' })).then(async b => { await this.calm(); return b; }).then(b => { if (this.pictures.get(src) === entry) entry.t = this.press.texture(b, null, mips); b.close(); }).catch(() => this.pictures.delete(src));
+      entry.ready = fetch(file).then(r => r.blob()).then(b => createImageBitmap(b, { premultiplyAlpha: 'premultiply' })).then(async b => { if (b.width > fit * 1.2) { const whole = b; b = await createImageBitmap(whole, { resizeWidth: fit, resizeHeight: Math.round(whole.height * fit / whole.width), resizeQuality: 'high', premultiplyAlpha: 'premultiply' }); whole.close(); } await this.calm(); return b; }).then(b => { if (this.pictures.get(src) === entry) entry.t = this.press.texture(b, null, mips); b.close(); }).catch(() => this.pictures.delete(src));
       this.pictures.set(src, entry);
     }
     return this.pictures.get(src).ready;
@@ -50,13 +50,20 @@ const desk = {
 toile.addEventListener('webglcontextlost', () => reveal(document));
 if (!desk.press) html.classList.remove('plis'); else if (desk.press.soft) { pace.soften(); html.classList.add('doux'); }
 html.classList.add('pret');
+// One class says that a dialog is open: a rule that looks for it in the whole page would be worked out again at every change.
+new MutationObserver(() => html.classList.toggle('dialogue', !!document.querySelector('dialog[open]'))).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['open'] });
+head.addEventListener('focusin', e => head.classList.toggle('tenu', e.target.matches(':focus-visible'))); head.addEventListener('focusout', () => head.classList.remove('tenu'));
+
+// The films exist in two formats. The lighter one is only worth it where a chip reads it: elsewhere the processor would do the work,
+// for five films at once, and the page would not follow the hand any more. Until this is known, the one every machine reads is used.
+const light = (async () => { try { return (await navigator.mediaCapabilities.decodingInfo({ type: 'file', video: { contentType: 'video/mp4; codecs="av01.0.05M.08"', width: 720, height: 1280, bitrate: 700000, framerate: 30 } })).powerEfficient; } catch { return false; } })();
 
 // Sound: off until asked for, then remembered for the visit.
 let harpsichord = null, playing = false;
 const onPluck = (scene, x) => harpsichord && harpsichord.ctx.state === 'running' && harpsichord.pluck(scene, x);
 const soundSigns = () => document.querySelectorAll('[data-son]').forEach(b => { b.setAttribute('aria-pressed', playing); b.setAttribute('aria-label', playing ? b.dataset.off : b.dataset.on); });
 async function sound(on, greet) {
-  if (on && !harpsichord) harpsichord = (await import( './son.js?v=0ca84380')).createHarpsichord();
+  if (on && !harpsichord) harpsichord = (await import( './son.js?v=97b907bf')).createHarpsichord();
   if (harpsichord) await (on ? harpsichord.ctx.resume() : harpsichord.ctx.suspend());
   if (on && greet) harpsichord.chord();
   playing = on; store.setItem('son', on ? 1 : 0); soundSigns();
@@ -100,13 +107,18 @@ function mount(page, stage) {
     let rest; row.addEventListener('scroll', () => { clearTimeout(rest); rest = setTimeout(() => { row.moves = false; if (!signal.aborted) refresh(); }, 140); if (!row.moves) { row.moves = true; refresh(); } }, { passive: true, signal });
     const neighbours = eye(list => { list.forEach(e => e.isIntersecting ? beside.add(e.target) : beside.delete(e.target)); refresh(); }, { root: row, rootMargin: '0px 75%' }); row.querySelectorAll('video').forEach(v => neighbours.observe(v));
   }
+  light.then(yes => { if (yes) films.forEach(v => { const s = v.querySelector('source[src*=".av1."]'); if (s && v.paused && v.networkState !== 2 && s !== v.firstElementChild) { v.prepend(s); if (v.readyState || v.preload !== 'none') v.load(); } }); });
   if (still.matches) films.forEach(v => v.closest('.film').classList.add('arrete'));
   films.forEach(v => { if (!slides(v)) watch.observe(v); const b = v.closest('.film').querySelector('button'); b?.addEventListener('click', () => { if (v.ended) { left.add(v); return refresh(); } paused.has(v) ? paused.delete(v) : paused.add(v); refresh(); b.setAttribute('aria-label', paused.has(v) ? b.dataset.lecture : b.dataset.pause); }, { signal }); });
   stage?.root.addEventListener('scene', refresh, { signal });
 
   // The end of a page builds itself when it is reached.
   all('[data-nait]').forEach(s => { s.querySelectorAll('.detail > .titre, dt, dd, .voisine > .petit, .voisine > .nom').forEach((e, i) => e.style.setProperty('--n', i)); const e = eye(([x]) => { if (x.isIntersecting) { e.disconnect(); s.classList.add('la'); } }, { rootMargin: '0px 0px -22% 0px' }); e.observe(s); });
-  all('[data-finale]').forEach(s => { const e = eye(([x]) => { if (x.isIntersecting) { e.disconnect(); if (matchMedia('(prefers-reduced-motion: reduce)').matches) return; new Flight(s).play(); } }, { threshold: .5 }); e.observe(s); });
+  // The closing film is made ready while the page above it is read, and starts when half of it is in the window.
+  const flights = still.matches ? [] : all('[data-finale]').map(s => {
+    const film = new Flight(s), near = eye(([x]) => { if (x.isIntersecting) { near.disconnect(); film.prepare(); } }, { rootMargin: '250% 0px' }), here = eye(([x]) => { if (x.isIntersecting) { here.disconnect(); film.play(); } }, { threshold: .5 });
+    near.observe(s); here.observe(s); return film;
+  });
   // On a phone the tile under the finger shows its other picture, without a press, and takes back the first one when the finger is elsewhere.
   const tiles = all('.tuile'); let under = null;
   if (tiles.length && matchMedia('(hover: none)').matches) for (const type of ['touchstart', 'touchmove']) page.addEventListener(type, e => {
@@ -140,7 +152,7 @@ function mount(page, stage) {
   const about = new URLSearchParams(location.search).get('piece'), message = page.querySelector('[name=message]');
   if (about && message) { const option = [...page.querySelectorAll('[name=sujet] option')][2]; if (option) option.selected = true; message.value = `${about.slice(0, 80)}\n\n`; }
 
-  return { stage, leave() { bin.abort(); eyes.forEach(e => e.disconnect()); stones?.disconnect(); views.forEach(v => v.leave()); films.forEach(v => v.pause()); } };
+  return { stage, leave() { bin.abort(); eyes.forEach(e => e.disconnect()); stones?.disconnect(); views.forEach(v => v.leave()); films.forEach(v => v.pause()); flights.forEach(f => f.leave()); } };
 }
 mount.stage = (root, header) => {
   const s = new Stage(root, desk, { onPluck, head: header }); desk.stages.add(s); s.pace = pace; s.onLeave = gone => html.classList.toggle('hors-feuille', gone);

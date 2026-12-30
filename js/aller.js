@@ -1,6 +1,6 @@
 // From one page to another. The next page is fetched and prepared unseen, then takes the place of the one that is left through
 // a breath of white: the fans belong to the pages one scrolls through. When both show the same jewel, it stays, or goes to its place.
-import { develop, version } from './feuille.js?v=0ca84380';
+import { develop, version } from './feuille.js?v=97b907bf';
 
 const wait = ms => new Promise(r => setTimeout(r, ms)), pathOf = url => { const u = new URL(url, location.href); return u.pathname + u.search; };
 

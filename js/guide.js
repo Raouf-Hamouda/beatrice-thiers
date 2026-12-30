@@ -49,6 +49,8 @@ export function createGuide(page, signal) {
     if (!away && top < innerHeight * .6 && bottom > 100) return;
     const to = (away ? cards : cards.slice(0, cards.indexOf(home))).findLast(c => c !== left && showing(c)); if (to) fly(to);
   }
+  // Its wings rest while it is out of the window.
+  const sight = new IntersectionObserver(([e]) => moth.classList.toggle('dort', !e.isIntersecting)); sight.observe(moth); signal.addEventListener('abort', () => sight.disconnect());
   addEventListener('scroll', () => { timer ||= setTimeout(() => { timer = 0; if (!signal.aborted) follow(); }, 120); }, { passive: true, signal });
   page.addEventListener('vue', e => { used.add(e.target); if (e.target !== home || away) return; left = home; const to = next(); to ? fly(to) : goOut(); }, { signal });
 }

@@ -1,8 +1,8 @@
 // A stage is a pile of pages. The jewel of a page stands in front of the paper and never folds; name and words are
 // printed on the paper. Scrolling makes the moth of the page open its wings: they are the next page, and carry its jewel.
-import { drawStone } from './pierres.js?v=0ca84380';
-import { Moth, SIZE } from './papillon.js?v=0ca84380';
-import { GOLD, ROSE_GOLD, WHITE_GOLD, clamp, fanFor, flatten, hourLight, mix, smooth } from './pli.js?v=0ca84380';
+import { drawStone } from './pierres.js?v=97b907bf';
+import { Moth, SIZE } from './papillon.js?v=97b907bf';
+import { GOLD, ROSE_GOLD, WHITE_GOLD, clamp, fanFor, flatten, hourLight, mix, smooth } from './pli.js?v=97b907bf';
 
 const METALS = { or: GOLD, blanc: WHITE_GOLD, rose: ROSE_GOLD }, SEED = .042;   // the jewel between the wings of the moth, before it grows
 const PIXELS = 7e6;   // the drawing is as fine as the screen, up to this many pixels; less without a graphics card
@@ -10,16 +10,20 @@ const SOFT_PIXELS = 2.9e6;
 
 // Finesse of the drawing while things move; at rest it is always full. It goes down by itself when the machine is busy,
 // quickly if it is very late, and comes back when it breathes again. `tired` counts how often even the coarsest drawing came late.
-const LEAST = devicePixelRatio > 2 ? .8 : .42;   // on a phone the letters must stay sharp under the finger
+const LEAST = devicePixelRatio > 2 ? .8 : devicePixelRatio > 1.4 ? .66 : .75;   // the letters stay sharp on every screen: below this it would show
 export const pace = {
-  fine: 1, most: 1, slow: 0, fast: 0, tired: 0,
-  soften() { this.most = .62; this.fine = .5; },   // no graphics card
+  fine: 1, most: 1, slow: 0, fast: 0, tired: 0, tried: 0, least: LEAST,
+  soften() { this.most = .62; this.fine = .5; this.least = .42; },   // no graphics card
   frame(dt) {
     if (dt > 30 && dt < 37) return;   // half the images, evenly: a phone that saves its battery, not one that is late
     if (dt > 26 && dt < 1000) {
       this.fast = 0; this.slow += dt > 45 ? 2 : 1;
-      if (this.slow > 4) { if (this.fine === LEAST) this.tired++; this.fine = Math.max(LEAST, this.fine * (dt > 45 ? .62 : .8)); this.slow = 0; }
-    } else if (++this.fast > 150) { this.fine = Math.min(this.most, this.fine * 1.15); this.fast = this.slow = this.tired = 0; }
+      if (this.slow > 4) {
+        // Late again just after a finer drawing was tried: this machine has found its place, and keeps it for the visit.
+        if (this.tried && this.fine > this.least) this.most = Math.max(this.least, this.tried); this.tried = 0;
+        if (this.fine === this.least) this.tired++; this.fine = Math.max(this.least, this.fine * (dt > 45 ? .72 : .85)); this.slow = 0;
+      }
+    } else if (++this.fast > 150) { this.tried = this.fine < this.most ? this.fine : 0; this.fine = Math.min(this.most, this.fine * 1.15); this.fast = this.slow = this.tired = 0; }
   },
 };
 const TOUCH = matchMedia('(hover: none)');
@@ -259,13 +263,13 @@ export class Stage {
   // Page i arrives on the wings of the moth, t from 0 to 1, from the point `from`, over `under`.
   arrive(i, t, from, under, { silent, beneath } = {}) {
     const s = this.items[i], { press, w, h } = this, now = performance.now(), { state, reach, gap, pose } = this.moth.opening(s.fold, t, now), go = smooth(.02, .62, t);
-    const place = [mix(from[0], s.heart[0], go), mix(from[1], s.heart[1], go), 0], light = [this.light[0] + this.lean[0] * .5, this.light[1] + this.lean[1] * .3, this.light[2]], page = this.print(i), small = 1 - smooth(.09, .17, t);
+    const place = [mix(from[0], s.heart[0], go), mix(from[1], s.heart[1], go), 0], light = [this.light[0] + this.lean[0] * .5, this.light[1] + this.lean[1] * .3, this.light[2]], page = this.print(i), small = 1 - smooth(.05, .15, t);
     press.begin(w, h, this.quick * pace.fine);
     if (beneath) beneath(); 
     press.paper({ page: beneath ? 'window' : under, fold: s.fold, state, reach, place, gap, light, tint: s.tint });
     press.fan({ fold: s.fold, state, reach, place, gap, pose, page, light, tint: s.tint, metal: s.metal });
-    if (small > 0) this.moth.draw(press, place, now, { flying: smooth(0, .03, t), size: SIZE + 10 * t, veil: small, light, metal: s.metal });
-    this.dress(i, { k: mix(SEED, 1, smooth(.03, .84, t)), at: place, now, only: t < .02 ? 'jewel' : undefined });
+    if (small > 0) this.moth.draw(press, place, now, { flying: smooth(0, .03, t), size: this.perched() * (1 + .5 * t), veil: small, shadow: 0 });
+    this.dress(i, { k: mix(SEED, 1, smooth(.03, .84, t)), at: place, now, veil: smooth(.004, .05, t), only: t < .02 ? 'jewel' : undefined });
     if (this.onPluck && !silent && t > 0 && t < 1) this.pluck(state, i);
     return { state, reach, place, fold: s.fold };
   }
@@ -374,7 +378,7 @@ export class Stage {
   async prepare(i) {
     const s = this.items[i]; if (!s) return;
     if (this.press.soft) reveal(this.scenes[i]); else for (const e of this.scenes[i].querySelectorAll('picture:not(:has(.blanc))')) reveal(e);
-    await Promise.all([document.fonts.ready, i < 5 ? this.garden?.ready : null, ...this.prints.has(i) ? [] : [...this.scenes[i].querySelectorAll('figure:not(.bijou) img:not(.blanc)')].map(m => develop(m, this.quick)), ...[s.src, s.fire, s.shade, ...s.stands.map(x => x.src)].filter(Boolean).map(src => this.desk.picture(src, true, s.need))]);
+    await Promise.all([document.fonts.ready, this.press.ready, i < 5 ? this.garden?.ready : null, ...this.prints.has(i) ? [] : [...this.scenes[i].querySelectorAll('figure:not(.bijou) img:not(.blanc)')].map(m => develop(m, this.quick)), ...[s.src, s.fire, s.shade, ...s.stands.map(x => x.src)].filter(Boolean).map(src => this.desk.picture(src, true, s.need))]);
   }
 
   // Pages within reach of page i, nearest first, those to come before those already seen.
@@ -441,16 +445,18 @@ export class Stage {
 
   wake() { if (!this.running && !this.gone) { this.running = true; this.before = performance.now(); requestAnimationFrame(t => this.tick(t)); } }
 
+  perched() { return this.w < 700 ? 40 : SIZE; }   // size of the butterfly that waits on a jewel
+
   // Small lives of a page at rest: the wings of the moth, and the garden behind the opening of the ring.
   breathe(i, now) {
     const s = this.items[i], { press } = this, last = i === this.scenes.length - 1, garden = this.night_(i);
     if (garden) { press.begin(this.w, this.h, this.quick * pace.fine); return this.voyage.draw(0, now, i); }
-    const spots = [], cue = s.jewel && !last; if (cue) spots.push([s.perch[0] - 62, s.perch[1] - 58, 124, 112]);
+    const spots = [], cue = s.jewel && !last; if (cue) { const r = this.perched() * 1.4; spots.push([s.perch[0] - r, s.perch[1] - r, 2 * r, 2 * r]); }
     if (this.garden && i === 0) spots.push(this.garden.opening());
     press.begin(this.w, this.h, this.fine, { clear: false });
     for (const [n, spot] of spots.entries()) {
       press.only(...spot); this.still(i, { now });
-      if (cue && n === 0) { this.moth.draw(press, s.perch, now, { size: this.w < 700 ? 30 : SIZE, light: this.light, metal: this.items[i + 1].metal }); if (!(this.voyage && i === 0)) this.dress(i + 1, { k: SEED, at: s.perch, now, only: 'jewel' }); }
+      if (cue && n === 0) this.moth.draw(press, s.perch, now, { size: this.perched() });
     }
   }
 
@@ -458,15 +464,17 @@ export class Stage {
     if (!this.opened || this.press.lost || this.gone) { this.running = false; return; }
     // The time given to a frame can be earlier than the moment that asked for it: never step backwards.
     const lapse = now - this.before, dt = clamp(lapse, 0, 64), last = this.scenes.length - 1; this.before = now;
-    const place = this.place(), moved = place - (this.placed ?? place), idle = now - this.lastScroll > 220 && !this.held, gone = -this.root.getBoundingClientRect().top / this.h > last + .002, led = this.led = TOUCH.matches && !gone ? this.follow(place) : place; this.placed = place;
+    const place = this.place(), moved = place - (this.placed ?? place), idle = now - this.lastScroll > (TOUCH.matches ? 220 : 140) && !this.held, gone = -this.root.getBoundingClientRect().top / this.h > last + .002, led = this.led = TOUCH.matches && !gone ? this.follow(place) : place; this.placed = place;
     if (Math.abs(moved) > 1e-4) { this.towards = Math.sign(moved); this.settled = undefined; }
-    // When scrolling stops between two pages the one it was going to comes: a quarter of the way is enough, less for a finger.
-    const ahead = TOUCH.matches ? .9 : .75;
+    // When scrolling stops between two pages the one it was going to comes. A short gesture is enough: a tenth of the way for a
+    // finger, one notch of the wheel of a mouse.
+    const ahead = TOUCH.matches ? .9 : 1 - clamp(56 / this.h, .04, .2);
     if (!idle) this.settled = undefined; else this.settled ??= clamp(this.towards < 0 ? Math.ceil(led - ahead) : Math.floor(led + ahead), 0, last);
     const goal = idle ? this.settled : led;
-    // The drawing follows the hand, but never so fast that a movement becomes a flash.
-    const least = dt / (!this.folding ? FAN : this.voyage && this.between < this.voyage.last ? (this.between ? 850 : JOURNEY) : this.soft ? SLIDE : FAN);
-    this.shown = clamp(this.shown + clamp((goal - this.shown) * (1 - Math.exp(-dt / (idle ? 190 : 75))), -least, least), 0, last);
+    // The drawing follows the hand, but never so fast that a movement becomes a flash. Whoever goes far is not kept waiting: the
+    // further the hand is, the quicker the pages follow it.
+    const least = dt * Math.max(1, (Math.abs(goal - this.shown) - .35) * 1.9) / (!this.folding ? FAN : this.voyage && this.between < this.voyage.last ? (this.between ? 850 : JOURNEY) : this.soft ? SLIDE : FAN);
+    this.shown = clamp(this.shown + clamp((goal - this.shown) * (1 - Math.exp(-dt / (idle ? (TOUCH.matches ? 190 : 140) : 75))), -least, least), 0, last);
     if (Math.abs(goal - this.shown) < (TOUCH.matches && idle ? .05 : .0008)) this.shown = goal;   // the wings are flat before the count is round
     if (TOUCH.matches && idle && !gone && Math.abs(this.shown - place) < 1) this.led = this.shown;   // where a finger would catch it
     // Once the page is there the scrollbar joins it, unseen: the next gesture starts from the page itself.
@@ -484,9 +492,9 @@ export class Stage {
         // Full finesse only once the hand has stopped: a page that is merely crossed stays as light as the movement.
         const finesse = idle ? this.fine : Math.min(this.fine, this.quick * pace.fine), state = `${i} ${this.w} ${this.h} ${finesse}`;
         if (this.plain) this.breathed = true;
-        else if (this.painted !== state) { this.press.begin(this.w, this.h, finesse); this.still(i); this.painted = state; this.half = true; }
+        else if (this.painted !== state) { this.press.begin(this.w, this.h, finesse); this.still(i); this.painted = state; }
         // A busy machine keeps its breath for what the visitor asks: the small lives stop.
-        if (!this.plain && !this.desk.menu.up && (idle || garden) && (pace.fine > .65 || !this.breathed)) { this.half = !this.half; if (!this.half || garden) { this.breathe(i, now); this.breathed = true; } }
+        if (!this.plain && !this.desk.menu.up && (idle || garden) && (pace.fine >= LEAST || !this.breathed) && now - (this.breath || 0) > (garden ? 14 : 30)) { this.breath = now; this.breathe(i, now); this.breathed = true; }
       } else {
         this.painted = ''; if (this.folding) pace.frame(lapse);
         if (this.between !== base || !this.folding) {
@@ -502,7 +510,7 @@ export class Stage {
     }
     if (this.shown === goal && idle && !this.calm) { this.calm = true; this.ahead(); } else if (this.shown !== goal || !idle) this.calm = false;
     // Nothing moves and nobody has touched anything for a while: no more drawing until the next gesture.
-    const asleep = this.shown === goal && idle && this.breathed && (pace.fine <= .65 || now - Math.max(this.touched || 0, this.arrived || 0) > AWAKE);
+    const asleep = this.shown === goal && idle && this.breathed && (pace.tired > 1 || now - Math.max(this.touched || 0, this.arrived || 0) > AWAKE);
     if ((seen && !asleep) || this.shown !== goal || !idle) requestAnimationFrame(x => this.tick(x)); else this.running = false;
     if (pace.tired > 3) this.desk.simplify();
   }

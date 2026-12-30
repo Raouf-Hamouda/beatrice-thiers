@@ -27,7 +27,7 @@ button, input, select, textarea { font: inherit; color: inherit; background: non
 button { cursor: pointer; }
 a { color: inherit; text-decoration: none; }
 ul { list-style: none; }
-html:has(dialog[open]) { overflow: hidden; }
+html.dialogue { overflow: hidden; }
 h1, h2, h3 { font-weight: 300; }
 p { text-wrap: pretty; }
 sup { font-size: .64em; line-height: 0; vertical-align: .42em; }
@@ -127,15 +127,20 @@ input[type=range]::-moz-range-thumb { width: 26px; height: 26px; border: 0; bord
 .anime.trace .aile + .aile path { transform-origin: 1104px 675px; animation-name: aile-droite; }
 .anime.trace .aile path:nth-child(2) { animation-delay: .08s; }
 .anime.trace .aile path:nth-child(3) { animation-delay: .16s; }
-.anime.trace .tb { animation: lettres .9s .4s both; }
+.anime.trace .tb { animation: nettes .9s .4s both; }
+.signe-anime { position: relative; }
+.signe-anime > .flou { position: absolute; inset: 0; opacity: 0; filter: blur(3px); will-change: opacity; }
+.ouverture .flou { animation: floues .9s .4s both; }
 @keyframes cercle { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 @keyframes aile { from { opacity: 0; transform: rotate(62deg) scale(.25); } }
 @keyframes aile-droite { from { opacity: 0; transform: rotate(-62deg) scale(.25); } }
-@keyframes lettres { from { opacity: 0; filter: blur(14px); } }
+@keyframes nettes { 0%, 30% { opacity: 0; } 100% { opacity: 1; } }
+@keyframes floues { 0% { opacity: 0; } 45% { opacity: .9; } 100% { opacity: 0; } }
 .ouverture { display: none; position: fixed; inset: 0; z-index: 55; place-items: center; background: #fff; }
 .premiere .ouverture { display: grid; }
-.ouverture .embleme { width: min(330px, 62vw); translate: 0 -4svh; transition: opacity .45s .12s; }
-.ouverture.part .embleme { opacity: 0; }
+.ouverture .embleme { width: min(330px, 62vw); }
+.ouverture .signe-anime { translate: 0 -4svh; transition: opacity .45s .12s; }
+.ouverture.part .signe-anime { opacity: 0; }
 
 /* A page and the one that takes its place */
 .page { position: relative; color: var(--encre); }
@@ -297,9 +302,12 @@ figure.vues picture { flex: 0 0 100%; min-width: 0; height: 100%; scroll-snap-al
 .papillon { position: sticky; z-index: 4; top: calc(var(--tete) + 14px); justify-self: end; align-self: start; margin: 20px 24px 0 0; width: 76px; height: 60px; pointer-events: none; }
 .papillon > b { position: absolute; inset: 0; perspective: 300px; rotate: 6deg; }
 .papillon > i { position: absolute; inset: 14px 2px -6px 6px; translate: 5px 9px; background: radial-gradient(closest-side, rgba(23, 25, 31, .30), rgba(23, 25, 31, 0)); transition: opacity .4s, translate .4s; }
-.aile-p { position: absolute; top: 0; left: 50%; width: 38px; height: 60px; overflow: visible; transform-origin: 0 63.3%; animation: respire 6.4s ease-in-out infinite; }
+.papillon img { position: absolute; object-fit: fill; max-width: none; }
+.corps-p { left: calc(50% - 12px); top: 4px; width: 24px; height: 48px; }
+.dort .aile-p { animation-play-state: paused !important; }
+.aile-p { top: -2px; left: 50%; width: 36px; height: 80px; transform-origin: 0 50%; animation: respire 6.4s ease-in-out infinite; }
 .aile-p.gauche { scale: -1 1; }
-.papillon:has(+ .cadre:hover) .aile-p { animation: bat .5s ease-in-out infinite alternate; }
+.pose:hover > .papillon .aile-p { animation: bat .5s ease-in-out infinite alternate; }
 .papillon.vole .aile-p { animation: bat .14s ease-in-out infinite alternate; }
 .papillon.vole > i { opacity: .35; translate: 12px 30px; }
 @keyframes respire { 0%, 100% { transform: rotateY(-12deg); } 38% { transform: rotateY(-38deg); } 70% { transform: rotateY(-14deg); } 74% { transform: rotateY(-62deg); } 78% { transform: rotateY(-8deg); } 82% { transform: rotateY(-58deg); } 86% { transform: rotateY(-10deg); } 91% { transform: rotateY(-40deg); } }
@@ -358,19 +366,21 @@ figure.vues picture { flex: 0 0 100%; min-width: 0; height: 100%; scroll-snap-al
 .finale .nom i { font-style: normal; display: inline-block; }
 .finale .petit { color: #b9c1c5; letter-spacing: .16em; margin-top: 14px; font-size: 15px; }
 .finale { position: relative; }
+.finale > :not(.vol-final) { position: relative; z-index: 1; }
 .finale .reflet { opacity: 0; }
 .vol-final { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 @media (prefers-reduced-motion: no-preference) {
   .pret .finale .embleme :is(.trait > rect, .tb), .pret .finale:not(.posee) .aile, .pret .finale :is(.nom i, .petit) { opacity: 0; }
   .finale.signee .trait > rect { vector-effect: none; stroke-width: 3.6; stroke-dasharray: 1; animation: cercle 1.7s cubic-bezier(.6, 0, .2, 1) both, la 0s both; }
   .finale.signee .trait > rect + rect { animation-delay: .2s, .2s; }
-  .finale.signee .tb { animation: lettres 1.3s .65s both, la 0s .65s both; }
+  .finale.signee .tb { animation: nettes 1.3s .65s both; }
+  .finale.signee .flou { animation: floues 1.3s .65s both; }
   .finale.signee .nom i { animation: lettre .8s calc(1.25s + var(--n) * 55ms) var(--net) both; }
   .finale.signee .petit { animation: lettre .9s 2.25s var(--net) both; }
   .finale.signee .reflet { fill: none; stroke: #fff; stroke-width: 5; stroke-linecap: round; stroke-dasharray: .07 .93; animation: reflet 2.1s 3s ease-in-out both; }
 }
 @keyframes la { to { opacity: 1; } }
-@keyframes lettre { from { opacity: 0; transform: translateY(12px); filter: blur(6px); } to { opacity: 1; transform: none; filter: none; } }
+@keyframes lettre { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
 @keyframes reflet { 0% { opacity: 0; stroke-dashoffset: .3; } 15% { opacity: .9; } 85% { opacity: .9; } 100% { opacity: 0; stroke-dashoffset: -.7; } }
 
 /* Creations */
@@ -476,7 +486,7 @@ form { margin-top: calc(var(--u) * 2); }
 
 /* The word and the cross never show together. */
 .ouvre-menu { transition: opacity .3s; }
-html:has(dialog:is(.ouvert, .part)) .ouvre-menu { opacity: 0; transition: opacity .1s; }
+html.dialogue .ouvre-menu { opacity: 0; transition: opacity .1s; }
 
 /* Browsers that cannot draw the wings: the pages follow one another plainly, and what they carry comes in softly. */
 @keyframes entre { from { opacity: 0; scale: .965; } }
@@ -522,7 +532,7 @@ html:has(dialog:is(.ouvert, .part)) .ouvre-menu { opacity: 0; transition: opacit
   .scene .mots > * + * { margin-top: 12px; }
   .scene .faits { font-size: 15px; line-height: 21px; }
   /* One above the other: the name, the jewel in all the room that is left, the words. Whatever the window, nothing covers anything. */
-  .heros { --nom: min(calc((100vw - 2 * var(--m)) / var(--em)), 16svh); display: grid; grid-template: var(--tete) auto minmax(0, 1fr) auto / minmax(0, 1fr); }
+  .heros { --nom: min(calc((100vw - 2 * var(--m)) / var(--em)), 16svh); display: grid; grid-template: var(--tete) auto minmax(0, 1fr) auto auto / minmax(0, 1fr); }
   .lettres { position: relative; inset: auto; grid-area: 2 / 1; margin: 14px var(--m) 0; }
   .place { display: block; grid-area: 3 / 1; position: relative; margin: 16px 0 18px; container-type: size; }
   .scene .bijou { --lh: calc(min(97cqh, 91cqw / var(--r), 56svh) * var(--taille) * var(--echelle, 1)); top: 50%; translate: -50% -50%; }
@@ -531,7 +541,9 @@ html:has(dialog:is(.ouvert, .part)) .ouvre-menu { opacity: 0; transition: opacit
   .heros .droite > * { flex: 1 0 100%; }
   .heros .droite > p:not(.faits, .achat) { flex: none; }
   .heros .droite > p:not(.faits) + p { margin-left: auto; }
-  .heros .gauche:nth-child(n) { display: none; }
+  /* The sentence of each jewel is there as on a computer, under the jewel. */
+  .heros .mots.gauche:nth-child(n) { grid-area: 4 / 1; margin: 0 var(--m) 12px; font-size: 16px; line-height: 22px; text-wrap: balance; }
+  .heros .mots.droite:nth-child(n) { grid-area: 5 / 1; }
   .sc-jardin .titre:nth-child(n) { right: var(--m); bottom: 28px; margin: 0; }
   .sc-f figure:nth-of-type(1) { grid-column: bg / l2; margin-right: 4px; }
   .sc-f figure:nth-of-type(2) { grid-column: l2 / bd; margin-left: 4px; }
@@ -573,10 +585,12 @@ html:has(dialog:is(.ouvert, .part)) .ouvre-menu { opacity: 0; transition: opacit
   .rang { grid-template-columns: 15.83fr 10.05fr; gap: var(--u) 6%; }
   .rang .image { height: 62vw; }
   .recit > p, .recit > p + p, .recit .grand { grid-column: l0 / l5; padding: 0; }
-  .contact .image { display: none; }
+  .contact .image { grid-column: bg / bd; height: min(118vw, 74svh); min-height: 0; margin-top: calc(var(--u) * 2); }
   .contact .colonne, .texte-long > div { grid-column: l0 / l5; padding-right: 0; }
   .pied .grand, .pied .rdv { grid-column: l0 / l5; }
 }
+/* On a short phone the first ring keeps its room: its name and its sentence do not both fit beside it. */
+@media (max-aspect-ratio: 1/1) and (max-height: 719px) { .heros.sc-mur .mots.gauche:nth-child(n) { display: none; } }
 /* Tall enough for a name on two lines, each as wide as the window. */
 @media (max-aspect-ratio: 3/5) and (min-height: 600px), (max-aspect-ratio: 7/10) and (min-height: 800px), (max-aspect-ratio: 1/1) and (min-height: 980px) {
   .lettres .ligne { display: block; font-size: min(calc((100vw - 2 * var(--m)) / var(--el)), 31vw); line-height: .7; }
@@ -643,11 +657,11 @@ html, body { overscroll-behavior-y: none; }
   .tete { top: 7px; height: calc(var(--tete) - 7px); transition: transform .5s var(--net), display .5s allow-discrete; }
   .tete::before { content: ""; position: absolute; z-index: -1; inset: -7px 0 0; background: #fff; }
   .plis.sur-feuille:not(.hors-feuille) .tete::before { opacity: 0; }
-  .tete.cache:not(:has(:focus-visible, dialog[open])) { transform: translateY(-130%); display: none; }
+  html:not(.dialogue) .tete.cache:not(.tenu) { transform: translateY(-130%); display: none; }
   @starting-style { .hors-feuille .tete { transform: translateY(-130%); } }
   .ouvre-son { display: inline-flex; position: absolute; left: var(--m); top: 50%; translate: 0 -50%; padding: 12px 20px 12px 0; }
   .scene .mots, .scene .mots:nth-child(n) { margin-bottom: calc(20px + var(--bas)); }
-  .heros .mots:nth-child(n) { margin-bottom: calc(22px + var(--bas)); }
+  .heros .mots.droite:nth-child(n) { margin-bottom: calc(22px + var(--bas)); }
   .sc-jardin .titre:nth-child(n) { bottom: calc(28px + var(--bas)); }
   .avec-barre .seul .blanche:nth-of-type(n) { margin-bottom: calc(92px + var(--bas)); }
   .avec-barre .scene:not(.heros) .mots:nth-child(n) { margin-bottom: calc(92px + var(--bas)); }

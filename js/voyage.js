@@ -1,6 +1,6 @@
 // The journey that opens the home page: through the opening of the Castle ring, into the garden of her film. Every
 // plant stands on its own there and sways; the moth flies among them, and opens its wings to leave.
-import { clamp, mix, smooth } from './pli.js?v=0ca84380';
+import { clamp, mix, smooth } from './pli.js?v=97b907bf';
 
 const END = 1.32;   // how far the camera goes: the ring stands at 1
 // The drawings: size in the units of her film, and where the stem starts.
@@ -76,8 +76,11 @@ export class Voyage extends Garden {
     super(stage); this.words_ = stage.scenes[1].querySelector('.titre');
     this.last = stage.scenes.findLastIndex(s => s.matches('.sc-jardin'));   // the garden, the pine cones, the ring
     const ring = stage.scenes[this.last + 1].querySelector('.bijou img'); this.ring = { src: ring.dataset.source, r: ring.getAttribute('width') / ring.getAttribute('height') };
-    this.sources.push(...Object.keys(PINES).map(k => `/beatrice-thiers/jardin/${k}.webp`)); this.ready = Promise.all([this.ready, ...this.sources.slice(-4).map(s => stage.desk.picture(s)), stage.desk.picture(this.ring.src)]); this.sources.push(this.ring.src);
+    this.sources.push(...Object.keys(PINES).map(k => `/beatrice-thiers/jardin/${k}.webp`)); this.ready = Promise.all([this.ready, ...Object.keys(PINES).map(k => stage.desk.picture(`/beatrice-thiers/jardin/${k}.webp`, true, undefined, this.widest(PINES[k][0]))), stage.desk.picture(this.ring.src)]); this.sources.push(this.ring.src);
   }
+
+  // The most pixels a drawing of the second scene can take on this screen, upright or lying down.
+  widest(units) { return Math.ceil(1.12 * units * Math.min(devicePixelRatio || 1, 3) * Math.max(...[[screen.width, screen.height], [screen.height, screen.width], [innerWidth, innerHeight]].map(([w, h]) => w / h < .82 ? Math.min(w / 320 * .38, h / 1250) * 1.04 : Math.min(h / 1080, w / 1767)))); }
 
   // The words of the garden come with it and leave before it.
   words(arriving, p) { const o = arriving ? smooth(.74, .97, p) : 1 - smooth(.02, .18, p), g = this.words_.style; g.opacity = o.toFixed(3); g.transform = `scale(${(arriving ? .94 + .06 * o : 1 + .05 * (1 - o)).toFixed(4)})`; this.stage.scenes[1].classList.toggle('la', o > 0); }
@@ -105,7 +108,7 @@ export class Voyage extends Garden {
       press.layer(this.wall, [ox, oy + h * near, w * near, -h * near], { blur: 0 });
       this.plants(f.into, now, { hole: r, mask: pic('/beatrice-thiers/bijoux/castle-ouverture.webp') });
       press.layer(pic(s.src), r, { blur: f.blur, mask: pic(s.fire), fire: 1 - smooth(1.12, 1.7, near) });
-      if (p < .12) stage.moth.draw(press, [s.perch[0] * near + ox, s.perch[1] * near + oy - 260 * smooth(0, .12, p)], now, { flying: 1, heading: .5, veil: 1 - smooth(.06, .12, p), light: stage.light });
+      if (p < .12) stage.moth.draw(press, [s.perch[0] * near + ox, s.perch[1] * near + oy - 260 * smooth(0, .12, p)], now, { flying: 1, heading: .5, size: stage.perched(), veil: 1 - smooth(.06, .12, p), shadow: 0 });
     }
     stage.legible((x, y) => stage.tone(0, (x - ox) / near, (y - oy) / near));
   }
@@ -187,7 +190,7 @@ export class Voyage extends Garden {
     if (i === 2) return turn(AMONG, 15000, ([x, y]) => [x * w, y * h]);
     const [l, t, wide, high] = this.place(), m = turn(THROUGH, 14000, ([x, y]) => [clamp(l + x * wide, 30, w - 30), t + y * high]), x = (m.at[0] - l) / wide; m.behind = m.heading > 0 && x < .5; return m;
   }
-  fly(m, now) { const { stage } = this; stage.moth.draw(this.press, m.at, now, { flying: 1, heading: m.heading, size: stage.w < 700 ? 30 : 38, light: stage.light, metal: stage.items[this.last + 1].metal }); }
+  fly(m, now) { const { stage } = this; stage.moth.draw(this.press, m.at, now, { flying: 1, heading: m.heading, size: Math.min(78, Math.max(52, stage.w * .055)), shadow: 0 }); }
   leaving() { return this.from ||= this.moth(performance.now(), this.last).at; }
 
   // A scene at rest; once the moth starts to leave the last one, the camera leans towards it.

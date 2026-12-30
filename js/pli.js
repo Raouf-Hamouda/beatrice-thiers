@@ -175,13 +175,21 @@ void main() {
 }`;
 
 export function build(gl, vertex, fragment) {
-  const p = gl.createProgram();
+  const p = gl.createProgram(); let at;
   for (const [type, source] of [[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, fragment]]) { const s = gl.createShader(type); gl.shaderSource(s, source); gl.compileShader(s); gl.attachShader(p, s); }
   gl.linkProgram(p);
-  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getAttachedShaders(p).map(s => gl.getShaderInfoLog(s)).join('\n') || gl.getProgramInfoLog(p));
-  const at = {};
-  for (let i = 0; i < gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i++) { const n = gl.getActiveUniform(p, i).name.replace('[0]', ''); at[n] = gl.getUniformLocation(p, n); }
-  return { p, at };
+  return { p, get at() {
+    if (at) return at;
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS) && !gl.isContextLost()) throw new Error(gl.getAttachedShaders(p).map(s => gl.getShaderInfoLog(s)).join('\n') || gl.getProgramInfoLog(p));
+    at = {}; for (let i = 0; i < gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i++) { const n = gl.getActiveUniform(p, i).name.replace('[0]', ''); at[n] = gl.getUniformLocation(p, n); }
+    return at;
+  } };
+}
+// Building a program can take a tenth of a second or more on some machines, above all on Windows. The browser does it on the side;
+// this says when it is done, without making the page wait for it.
+export async function built(gl, programs) {
+  const side = gl.getExtension('KHR_parallel_shader_compile'); if (!side) return;
+  for (const { p } of programs) for (let n = 0; n < 250 && !gl.isContextLost() && !gl.getProgramParameter(p, side.COMPLETION_STATUS_KHR); n++) await new Promise(r => setTimeout(r, 12));
 }
 
 // Uneven widths, like pleats made by hand.
@@ -244,6 +252,7 @@ export function createPress(canvas) {
   // Without a graphics card the processor does this work: the page is told, so that it asks for less while things move.
   const card = gl.getExtension('WEBGL_debug_renderer_info'); press.soft = /swiftshader|llvmpipe|softpipe|software|basic render|warp/i.test(gl.getParameter(card ? card.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
   const fanP = build(gl, FAN_VERTEX, FAN_FRAGMENT), pageP = build(gl, QUAD_VERTEX, PAGE_FRAGMENT), layerP = build(gl, QUAD_VERTEX, LAYER_FRAGMENT);
+  press.ready = built(gl, [fanP, pageP, layerP]);
   const buffer = gl.createBuffer(), teeth = gl.createVertexArray(), none = gl.createVertexArray(), aniso = gl.getExtension('EXT_texture_filter_anisotropic');
   const corners = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, corners); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 1, 2, 3, 4, 5]), gl.STATIC_DRAW);
   for (const v of [none, teeth]) { gl.bindVertexArray(v); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 1, gl.FLOAT, false, 0, 0); }
@@ -255,7 +264,7 @@ export function createPress(canvas) {
   press.sheet = { tex: gl.createTexture() };
   gl.bindTexture(gl.TEXTURE_2D, press.sheet.tex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([244, 244, 245, 255]));
   for (const f of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, f, gl.NEAREST);
-  let W = 1, H = 1, DPR = 1;
+  let W = 1, H = 1, DPR = 1, port = [0, 0, 1, 1];
 
   function sampling(mips) {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
@@ -289,7 +298,7 @@ export function createPress(canvas) {
     const pw = Math.round(w * DPR), ph = Math.round(h * DPR), cw = Math.round(w * press.fine), ch = Math.round(h * press.fine), scale = pw === cw ? '' : `scale(${cw / pw}, ${ch / ph})`;
     if (canvas.width !== cw || canvas.height !== ch) { canvas.width = cw; canvas.height = ch; }
     if (press.scale !== scale) canvas.style.transform = press.scale = scale;
-    gl.viewport(0, canvas.height - ph, pw, ph); gl.enable(gl.SCISSOR_TEST); gl.scissor(0, canvas.height - ph, pw, ph);
+    gl.viewport(...port = [0, canvas.height - ph, pw, ph]); gl.enable(gl.SCISSOR_TEST); gl.scissor(0, canvas.height - ph, pw, ph);
     if (clear) { gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); }
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.disable(gl.DEPTH_TEST);
   }
@@ -336,6 +345,22 @@ export function createPress(canvas) {
     bind(0, u.uPage, page); gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, data.length / 10); gl.disable(gl.DEPTH_TEST);
   }
 
+  // A square surface with smooth edges, `side` pixels wide, for a small subject that has a volume. `draw` fills it; the picture it
+  // returns is laid on the page like any other.
+  let small;
+  function aside(side, draw) {
+    if (!small || small.side !== side) {
+      if (small) { gl.deleteFramebuffer(small.many); gl.deleteFramebuffer(small.one); gl.deleteRenderbuffer(small.color); gl.deleteRenderbuffer(small.depth); gl.deleteTexture(small.tex); }
+      const samples = Math.min(4, gl.getParameter(gl.MAX_SAMPLES)); small = { side, w: side, h: side, many: gl.createFramebuffer(), one: gl.createFramebuffer(), color: gl.createRenderbuffer(), depth: gl.createRenderbuffer(), tex: gl.createTexture() };
+      gl.bindRenderbuffer(gl.RENDERBUFFER, small.color); gl.renderbufferStorageMultisample(gl.RENDERBUFFER, samples, gl.RGBA8, side, side); gl.bindRenderbuffer(gl.RENDERBUFFER, small.depth); gl.renderbufferStorageMultisample(gl.RENDERBUFFER, samples, gl.DEPTH_COMPONENT16, side, side);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, small.many); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.RENDERBUFFER, small.color); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, small.depth);
+      gl.bindTexture(gl.TEXTURE_2D, small.tex); gl.texStorage2D(gl.TEXTURE_2D, 1 + Math.floor(Math.log2(side)), gl.RGBA8, side, side); sampling(true); gl.bindFramebuffer(gl.FRAMEBUFFER, small.one); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, small.tex, 0);
+    }
+    gl.disable(gl.SCISSOR_TEST); gl.bindFramebuffer(gl.FRAMEBUFFER, small.many); gl.viewport(0, 0, side, side); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); draw();
+    gl.bindFramebuffer(gl.READ_FRAMEBUFFER, small.many); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, small.one); gl.blitFramebuffer(0, 0, side, side, 0, 0, side, side, gl.COLOR_BUFFER_BIT, gl.NEAREST); gl.invalidateFramebuffer(gl.READ_FRAMEBUFFER, [gl.COLOR_ATTACHMENT0, gl.DEPTH_ATTACHMENT]);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.bindTexture(gl.TEXTURE_2D, small.tex); gl.generateMipmap(gl.TEXTURE_2D); gl.viewport(...port); gl.enable(gl.SCISSOR_TEST); gl.disable(gl.DEPTH_TEST); return small;
+  }
+
   // A cut-out at [x, y, width, height]. `shadow` draws its shadow, `hole` keeps it inside a mask, `fire` lights the stones that `mask` shows.
   function layer(t, rect, o = {}) {
     const u = layerP.at;
@@ -345,5 +370,5 @@ export function createPress(canvas) {
     gl.uniform1f(u.uSway, o.sway || 0); gl.uniform1f(u.uMirror, o.mirror ? 1 : 0); gl.uniform3f(u.uTint, ...o.tint || [0, 0, 0]); gl.uniform2f(u.uGlance, ...o.glance || [0, 0]);
     bind(0, u.uPicture, t); bind(1, u.uMask, o.mask); gl.activeTexture(gl.TEXTURE0); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   }
-  return Object.assign(press, { gl, texture, keep, begin, only, paper, fan, layer, forget: t => t && gl.deleteTexture(t.tex) });
+  return Object.defineProperties(press, Object.getOwnPropertyDescriptors({ gl, texture, keep, begin, get density() { return DPR; }, only, paper, fan, layer, aside, forget: t => t && gl.deleteTexture(t.tex) }));
 }
