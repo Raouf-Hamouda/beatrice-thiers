@@ -1,8 +1,8 @@
 // A stage is a pile of pages. The jewel of a page stands in front of the paper and never folds; name and words are
 // printed on the paper. Scrolling makes the moth of the page open its wings: they are the next page, and carry its jewel.
-import { drawStone } from './pierres.js?v=5cf7e5d5';
-import { Moth, SIZE } from './papillon.js?v=5cf7e5d5';
-import { GOLD, ROSE_GOLD, WHITE_GOLD, clamp, fanFor, flatten, hourLight, mix, smooth } from './pli.js?v=5cf7e5d5';
+import { drawStone } from './pierres.js?v=6b5f93b3';
+import { Moth, SIZE } from './papillon.js?v=6b5f93b3';
+import { GOLD, ROSE_GOLD, WHITE_GOLD, clamp, fanFor, flatten, hourLight, mix, smooth } from './pli.js?v=6b5f93b3';
 
 const METALS = { or: GOLD, blanc: WHITE_GOLD, rose: ROSE_GOLD }, SEED = .042;   // the jewel between the wings of the moth, before it grows
 const PIXELS = 7e6;   // the drawing is as fine as the screen, up to this many pixels; less without a graphics card
@@ -275,7 +275,7 @@ export class Stage {
     if (beneath) beneath(); 
     press.paper({ page: beneath ? 'window' : under, fold: s.fold, state, reach, place, gap, light, tint: s.tint });
     press.fan({ fold: s.fold, state, reach, place, gap, pose, page, light, tint: s.tint, metal: s.metal });
-    if (small > 0) this.moth.draw(press, place, now, { flying: smooth(0, .03, t), size: this.perched() * (1 + .5 * t), veil: small, shadow: 0 });
+    if (small > 0) this.moth.draw(press, place, now, { flying: smooth(0, .03, t), size: this.perched() * (1 + .5 * t), veil: small, night: beneath !== undefined });
     this.dress(i, { k: mix(SEED, 1, smooth(.03, .84, t)), at: place, now, veil: smooth(.004, .05, t), only: t < .02 ? 'jewel' : undefined });
     if (this.onPluck && !silent && t > 0 && t < 1) this.pluck(state, i);
     return { state, reach, place, fold: s.fold };

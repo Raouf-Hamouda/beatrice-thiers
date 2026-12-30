@@ -1,6 +1,6 @@
 // The journey that opens the home page: through the opening of the Castle ring, into the garden of her film. Every
 // plant stands on its own there and sways; the moth flies among them, and opens its wings to leave.
-import { clamp, mix, smooth } from './pli.js?v=5cf7e5d5';
+import { clamp, mix, smooth } from './pli.js?v=6b5f93b3';
 
 const END = 1.32;   // how far the camera goes: the ring stands at 1
 // The drawings: size in the units of her film, and where the stem starts.
@@ -110,9 +110,9 @@ export class Voyage extends Garden {
       press.layer(this.wall, [ox, oy + h * near, w * near, -h * near], { blur: 0 });
       this.plants(f.into, now, { hole: r, mask: pic('/beatrice-thiers/bijoux/castle-ouverture.webp'), glow });
       press.layer(pic(s.src), r, { blur: f.blur, mask: pic(s.fire), fire: 1 - smooth(1.12, 1.7, near) });
-      if (p < .12) stage.moth.draw(press, [s.perch[0] * near + ox, s.perch[1] * near + oy - 260 * smooth(0, .12, p)], now, { flying: 1, heading: .5, size: stage.perched(), veil: 1 - smooth(.06, .12, p), shadow: 0 });
+      if (p < .12) stage.moth.draw(press, [s.perch[0] * near + ox, s.perch[1] * near + oy - 260 * smooth(0, .12, p)], now, { flying: 1, heading: .5, size: stage.perched(), veil: 1 - smooth(.06, .12, p) });
     }
-    if (v > 0) this.fly({ at, heading: mix(-.5, b.heading, smooth(.6, 1, v)) }, now, mix(4.2, 1, smooth(0, .92, v)));
+    if (v > 0) this.fly({ at, heading: mix(-.5, b.heading, smooth(.6, 1, v)) }, now, mix(2.7, 1, smooth(0, .92, v)));
     stage.legible((x, y) => stage.tone(0, (x - ox) / near, (y - oy) / near));
   }
 
@@ -195,7 +195,7 @@ export class Voyage extends Garden {
     const [l, t, wide, high] = this.place(), m = turn(THROUGH, 14000, ([x, y]) => [clamp(l + x * wide, 30, w - 30), t + y * high]), x = (m.at[0] - l) / wide; m.behind = m.heading > 0 && x < .5; return m;
   }
   span() { return Math.min(84, Math.max(54, this.stage.w * .058)); }
-  fly(m, now, grow = 1) { this.stage.moth.draw(this.press, m.at, now, { flying: 1, heading: m.heading, size: this.span() * grow, shadow: 0 }); }
+  fly(m, now, grow = 1) { this.stage.moth.draw(this.press, m.at, now, { flying: 1, heading: m.heading, size: this.span() * grow, night: true }); }
   // The scales it leaves behind it, as in her film. Each was let go where the butterfly was a moment ago, and floats down since.
   trail(now, i) {
     const seen = smooth(0, 1100, now - (this.stage.arrived || 0)), size = this.span(), unit = Math.max(1, this.stage.h / 900);
