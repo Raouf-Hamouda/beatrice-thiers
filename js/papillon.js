@@ -1,7 +1,7 @@
 // The butterfly that waits on every page: the jewel of the closing film, as small as a brooch. When it flies off, two wings of
 // folded paper come out from under it: they are the next page.
-import { fanFor, mix, reachAt, smooth, unfold } from './pli.js?v=63b0b49a';
-import { Butterfly, REACH, attitude } from './nacre.js?v=63b0b49a';
+import { fanFor, mix, reachAt, smooth, unfold } from './pli.js?v=5cf7e5d5';
+import { Butterfly, REACH, attitude } from './nacre.js?v=5cf7e5d5';
 
 const SIZE = 50;     // length of a wing at rest
 const turn = (a, b) => [0, 1, 2].flatMap(c => [0, 1, 2].map(r => a[r] * b[c * 3] + a[3 + r] * b[c * 3 + 1] + a[6 + r] * b[c * 3 + 2]));
@@ -23,7 +23,8 @@ export class Moth {
   draw(press, at, now, { flying = 0, heading = 0, size = SIZE, veil = 1, shadow = 1 } = {}) {
     if (veil <= .003) return;
     const jewel = press.butterfly ||= new Butterfly(press.gl), unit = size / REACH; if (!jewel.done) return;   // still being prepared by the browser: it comes a moment later
-    const half = size * 1.36, fine = half * 2 * press.density, side = [96, 128, 192, 256, 384, 512, 768].find(s => s >= fine) || 1024, [a, b, c, d] = [0, 36, 20, 52].map(late => this.beat(now - late, flying));
+    const half = size * 1.36, [w, h] = press.window; if (at[0] < -half || at[0] > w + half || at[1] < -half || at[1] > h + half) return;   // out of the window
+    const fine = half * 2 * press.density, side = [96, 128, 192, 256, 384, 512, 768].find(s => s >= fine) || 1024, [a, b, c, d] = [0, 36, 20, 52].map(late => this.beat(now - late, flying));
     const picture = press.aside(side, () => jewel.draw({ window: [half * 2, half * 2], at: [half, half], size: unit, pixels: side / half / 2, turn: attitude(heading + (1 - flying) * .22, mix(.42, .90, flying), heading * .4 * flying), lift: [a, b, c * .86, d * .86], time: now / 1000, eye: size * 5 })), r = [at[0] - half, at[1] - half, half * 2, half * 2];
     if (shadow) press.layer(picture, [r[0] + size * .10, r[1] + r[3] + size * .20, r[2], -r[3]], { shadow: .34 * veil * shadow, tint: [.10, .08, .12], blur: Math.max(0, Math.log2(side / 40)) });
     press.layer(picture, [r[0], r[1] + r[3], r[2], -r[3]], { veil });

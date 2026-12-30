@@ -374,5 +374,5 @@ export function createPress(canvas) {
     gl.uniform1f(u.uSway, o.sway || 0); gl.uniform1f(u.uMirror, o.mirror ? 1 : 0); gl.uniform3f(u.uTint, ...o.tint || [0, 0, 0]); gl.uniform2f(u.uGlance, ...o.glance || [0, 0]); gl.uniform4f(u.uGlow, ...o.glow || [0, 0, 1, 0]);
     bind(0, u.uPicture, t); bind(1, u.uMask, o.mask); gl.activeTexture(gl.TEXTURE0); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   }
-  return Object.defineProperties(press, Object.getOwnPropertyDescriptors({ gl, texture, keep, begin, get density() { return DPR; }, only, paper, fan, layer, aside, forget: t => t && gl.deleteTexture(t.tex) }));
+  return Object.defineProperties(press, Object.getOwnPropertyDescriptors({ gl, texture, keep, begin, get density() { return DPR; }, get window() { return [W, H]; }, only, paper, fan, layer, aside, forget: t => t && gl.deleteTexture(t.tex) }));
 }

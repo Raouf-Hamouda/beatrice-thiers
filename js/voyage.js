@@ -1,6 +1,6 @@
 // The journey that opens the home page: through the opening of the Castle ring, into the garden of her film. Every
 // plant stands on its own there and sways; the moth flies among them, and opens its wings to leave.
-import { clamp, mix, smooth } from './pli.js?v=63b0b49a';
+import { clamp, mix, smooth } from './pli.js?v=5cf7e5d5';
 
 const END = 1.32;   // how far the camera goes: the ring stands at 1
 // The drawings: size in the units of her film, and where the stem starts.

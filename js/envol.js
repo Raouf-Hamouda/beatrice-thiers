@@ -1,8 +1,8 @@
 // The end of the home page, after the end of her film. At night, a butterfly of mother-of-pearl flies through the garden; the
 // plants light up where it passes. It lands in the middle, shows itself, then its wings open until they are the lines of her
 // emblem, and the scales that come off them draw the ovals. Once it is over nothing is drawn any more.
-import { build, built, clamp, mix, smooth } from './pli.js?v=63b0b49a';
-import { Butterfly, attitude } from './nacre.js?v=63b0b49a';
+import { build, built, clamp, mix, smooth } from './pli.js?v=5cf7e5d5';
+import { Butterfly, attitude } from './nacre.js?v=5cf7e5d5';
 
 const LAND = 4.7, POSE = 1.35, OPEN = 1.5, SIGN = LAND + POSE + OPEN * .42, END = SIGN + 3.4;
 // Its way: time, then place in shares of the section and size, 1 being its size when it has landed.
