@@ -1,8 +1,8 @@
 // A stage is a pile of pages. The jewel of a page stands in front of the paper and never folds; name and words are
 // printed on the paper. Scrolling makes the moth of the page open its wings: they are the next page, and carry its jewel.
-import { drawStone } from './pierres.js?v=6b5f93b3';
-import { Moth, SIZE } from './papillon.js?v=6b5f93b3';
-import { GOLD, ROSE_GOLD, WHITE_GOLD, clamp, fanFor, flatten, hourLight, mix, smooth } from './pli.js?v=6b5f93b3';
+import { drawStone } from './pierres.js?v=fd9077e9';
+import { Moth, SIZE } from './papillon.js?v=fd9077e9';
+import { GOLD, ROSE_GOLD, WHITE_GOLD, clamp, fanFor, flatten, hourLight, mix, smooth } from './pli.js?v=fd9077e9';
 
 const METALS = { or: GOLD, blanc: WHITE_GOLD, rose: ROSE_GOLD }, SEED = .042;   // the jewel between the wings of the moth, before it grows
 const PIXELS = 7e6;   // the drawing is as fine as the screen, up to this many pixels; less without a graphics card
@@ -272,8 +272,10 @@ export class Stage {
     const s = this.items[i], { press, w, h } = this, now = performance.now(), { state, reach, gap, pose } = this.moth.opening(s.fold, t, now), go = smooth(.02, .62, t);
     const place = [mix(from[0], s.heart[0], go), mix(from[1], s.heart[1], go), 0], light = [this.light[0] + this.lean[0] * .5, this.light[1] + this.lean[1] * .3, this.light[2]], page = this.print(i), small = 1 - smooth(.05, .15, t);
     press.begin(w, h, this.quick * pace.fine);
-    if (beneath) beneath(); 
-    press.paper({ page: beneath ? 'window' : under, fold: s.fold, state, reach, place, gap, light, tint: s.tint });
+    // What the open wings will cover is not drawn at all.
+    if (!pose) press.hide({ fold: s.fold, state, reach, place, gap });
+    if (beneath) beneath();
+    press.paper({ page: beneath ? 'window' : under, fold: s.fold, state, reach, place, gap, light, tint: s.tint }); press.shown();
     press.fan({ fold: s.fold, state, reach, place, gap, pose, page, light, tint: s.tint, metal: s.metal });
     if (small > 0) this.moth.draw(press, place, now, { flying: smooth(0, .03, t), size: this.perched() * (1 + .5 * t), veil: small, night: beneath !== undefined });
     this.dress(i, { k: mix(SEED, 1, smooth(.03, .84, t)), at: place, now, veil: smooth(.004, .05, t), only: t < .02 ? 'jewel' : undefined });

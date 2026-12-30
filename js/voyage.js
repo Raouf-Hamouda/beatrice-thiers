@@ -1,10 +1,12 @@
 // The journey that opens the home page: through the opening of the Castle ring, into the garden of her film. Every
 // plant stands on its own there and sways; the moth flies among them, and opens its wings to leave.
-import { clamp, mix, smooth } from './pli.js?v=6b5f93b3';
+import { clamp, mix, smooth } from './pli.js?v=fd9077e9';
 
 const END = 1.32;   // how far the camera goes: the ring stands at 1
 // The drawings: size in the units of her film, and where the stem starts.
 const KINDS = { 'feuille-a': [317.1, 496.7, .4841, .3322], 'feuille-b': [232.9, 453.8, .4315, .2689], 'feuille-c': [190.8, 326.7, .6157, .2602], 'anemone-1': [189.2, 462.5, .5419, .2184], 'anemone-2': [195, 422.5, .5308, .2391], 'anemone-3': [199.2, 504.6, .5347, .2041] };
+// Where each drawing really holds something, in shares of it: the head, then the thin stem. The rest is empty, and is not drawn.
+const PARTS = { 'feuille-a': [[.02, .01, .975, .34], [.465, .34, .54, 1]], 'feuille-b': [[.045, .01, .96, .25], [.38, .25, .55, 1]], 'feuille-c': [[.05, .02, .96, .27], [.60, .27, .70, 1]], 'anemone-1': [[.06, .005, .95, .28], [.465, .28, .575, 1]], 'anemone-2': [[.055, .01, .955, .29], [.468, .29, .645, 1]], 'anemone-3': [[.06, .005, .952, .25], [.43, .25, .578, 1]] };
 // Where they stand in the film: drawing, foot of the head, size, mirrored, light, depth from 0, far, to 1, near.
 const GARDEN = [
   ['feuille-a', 1162, 187, .95, 0, .70, .10], ['feuille-a', 449, 205, .94, 1, .74, .14], ['feuille-b', 721, 353, .95, 1, .72, .18], ['feuille-b', 1424, 365, .98, 0, .74, .20], ['feuille-a', 1530, 516, 1, 0, .70, .24],
@@ -59,7 +61,7 @@ export class Garden {
       const t = this.stage.desk.pictures.get(`/beatrice-thiers/jardin/${kind}.webp`)?.t; if (!t) continue;
       const [W, H, u, v] = KINDS[kind], own = z * mix(1, z, (depth - .5) * .42), cx = hx * z + tx, cy = hy * z + ty, px = cx + (left + x * k - hx) * own, py = cy + (top + y * k - hy) * own, sw = W * size * k * own, sh = H * size * k * own, foot = mirror ? 1 - u : u;
       const sway = .030 * Math.sin(now / 1700 + n * 2.1) + .012 * Math.sin(now / 610 + n) + wind * (.4 + depth);
-      press.layer(t, [px - foot * sw, py - v * sh, sw, sh], { mirror, sway: mirror ? -sway : sway, shade: light, tint: [.05, .09, .09], hole, mask, veil, glow });
+      press.layer(t, [px - foot * sw, py - v * sh, sw, sh], { mirror, parts: PARTS[kind], sway: mirror ? -sway : sway, shade: light, tint: [.05, .09, .09], hole, mask, veil, glow });
     }
   }
 

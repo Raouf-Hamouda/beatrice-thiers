@@ -1,7 +1,7 @@
 // The end of the home page, after the end of her film. The six planes of her emblem cross the night, beating like wings, and each
 // beat leaves its lines behind: the flight itself draws a fan. In the middle the lines close one on the other, and are the emblem.
-import { clamp, mix, smooth } from './pli.js?v=6b5f93b3';
-import { Sign, attitude, edges, pose } from './signe.js?v=6b5f93b3';
+import { clamp, mix, smooth } from './pli.js?v=fd9077e9';
+import { RIBS, Sign, attitude, edges, pose } from './signe.js?v=fd9077e9';
 
 const LAND = 5.0, OPEN = 1.6, SIGN = LAND + .25 + OPEN * .62, END = SIGN + 3.3;
 const STEP = 1 / 25, LONG = 2.7, TRACES = Math.ceil(LONG / STEP) + 2;   // a line every so often, and how long it stays
@@ -25,7 +25,7 @@ export class Flight {
     if (!gl) return false;
     const card = gl.getExtension('WEBGL_debug_renderer_info'); if (/swiftshader|llvmpipe|softpipe|software|basic render|warp/i.test(gl.getParameter(card ? card.UNMASKED_RENDERER_WEBGL : gl.RENDERER))) return false;
     canvas.addEventListener('webglcontextlost', () => this.finish(true));
-    this.sign = new Sign(gl); this.sheet = this.sign.sheet(TRACES); this.measure(); await this.sign.ready; this.start(); this.draw(1); this.start(); return true;
+    this.sign = new Sign(gl); this.sheet = this.sign.sheet(TRACES, RIBS); this.measure(); await this.sign.ready; this.start(); this.draw(1); this.start(); return true;
   }
   start() { this.time = 0; this.traced = -STEP; this.landing = false; this.wait = 0; for (let i = 0; this.sheet && i < TRACES; i++) this.sign.keep(this.sheet, this.planes(0), -1e6, true); }
 
@@ -71,7 +71,7 @@ export class Flight {
     while (this.traced + STEP <= Math.min(t, LAND + .1)) { this.traced += STEP; sign.keep(sheet, this.planes(this.traced), this.traced, true); }
     gl.viewport(0, 0, this.canvas.width, this.canvas.height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
     // The lines it leaves. They fade with time; when it lands they come back to it and close like a fan.
-    if (close < 1) sign.draw(sheet, { ...o, now: Math.min(t, LAND) + Math.max(0, t - LAND) * .35, long: LONG, gather: close * close * (3 - 2 * close), goal: this.goal, wide: .36, veil: .50 * (1 - smooth(.42, .90, close)), solid: .016, paper: LIGHT, dark: [.45, .55, .60] });
+    if (close < 1) sign.draw(sheet, { ...o, now: Math.min(t, LAND) + Math.max(0, t - LAND) * .35, long: LONG, gather: close * close * (3 - 2 * close), goal: this.goal, wide: .36, veil: .50 * (1 - smooth(.42, .90, close)) });
     sign.show(this.planes(t), { ...o, wide: .55, veil: 1, solid: .78 * (1 - smooth(LAND + .5, LAND + .25 + OPEN * .88, t)), paper: LIGHT, dark: [.20, .27, .31] });
   }
 }

@@ -1,7 +1,7 @@
 // The butterfly that waits on every page: the six folded planes of her emblem, no larger than a stamp. When it flies off, two wings
 // of folded paper come out from under it: they are the next page.
-import { fanFor, mix, reachAt, smooth, unfold } from './pli.js?v=6b5f93b3';
-import { REACH, Sign, attitude, pose } from './signe.js?v=6b5f93b3';
+import { fanFor, mix, reachAt, smooth, unfold } from './pli.js?v=fd9077e9';
+import { REACH, Sign, attitude, pose } from './signe.js?v=fd9077e9';
 
 const SIZE = 50;     // length of a wing at rest
 const turn = (a, b) => [0, 1, 2].flatMap(c => [0, 1, 2].map(r => a[r] * b[c * 3] + a[3 + r] * b[c * 3 + 1] + a[6 + r] * b[c * 3 + 2]));
@@ -26,7 +26,7 @@ export class Moth {
     const sign = press.sign ||= new Sign(press.gl); if (!sign.done) return;   // still being prepared by the browser: it comes a moment later
     const half = size * 1.2, [w, h] = press.window; if (at[0] < -half || at[0] > w + half || at[1] < -half || at[1] > h + half) return;   // out of the window
     const fine = half * 2 * press.density, side = [96, 128, 192, 256, 384, 512, 768].find(s => s >= fine) || 1024, planes = pose({ at: [half, half], size: size / REACH, turn: attitude(heading + (1 - flying) * .16, mix(.34, .84, flying), heading * .4 * flying), beat: late => this.beat(now - late * 420, flying), eye: size * 5 });
-    const picture = press.aside(side, () => sign.show(planes, { window: [half * 2, half * 2], pixels: side / half / 2, solid: night ? .94 : .97, paper: night ? [.985, .975, .955] : [1, 1, 1], dark: night ? [.34, .42, .46] : [.70, .725, .77], ink: night ? [1, 1, 1] : [.17, .18, .22], wide: night ? .30 : .42, edge: night ? .85 : .92 })), r = [at[0] - half, at[1] - half, half * 2, half * 2];
+    const picture = press.aside(side, () => sign.show(planes, { window: [half * 2, half * 2], pixels: side / half / 2, solid: night ? .94 : .97, paper: night ? [.985, .975, .955] : [1, 1, 1], dark: night ? [.34, .42, .46] : [.70, .725, .77], ink: night ? [1, 1, 1] : [.17, .18, .22], wide: night ? .30 : .42, edge: night ? .85 : .92 }), !night), r = [at[0] - half, at[1] - half, half * 2, half * 2];
     if (!night) press.layer(picture, [r[0] + size * .09, r[1] + r[3] + size * .17, r[2], -r[3]], { shadow: .30 * veil, tint: [.10, .08, .12], blur: Math.max(0, Math.log2(side / 44)) });
     press.layer(picture, [r[0], r[1] + r[3], r[2], -r[3]], { veil });
   }

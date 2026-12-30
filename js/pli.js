@@ -16,6 +16,11 @@ out vec2 vFlat;                      // the same point on the page once flat
 out vec2 vWeight;                    // share of the valley and of the ridge
 flat out vec3 vNormal, vAcross, vUp;
 flat out vec4 vFold;                 // slope of this panel and of the facing one, their lengths per unit of radius
+flat out vec4 vTurn;                 // sine and cosine of both slopes
+out vec3 vGlow;                      // what the page sends back around here
+uniform sampler2D uPage;
+uniform vec4 uMap;
+uniform float uBlank;
 vec3 ray(float a, float e) { return vec3(cos(a) * cos(e), sin(a) * cos(e), sin(e)); }
 void main() {
   int at = int(aCorner);
@@ -33,6 +38,8 @@ void main() {
   vNormal = pose * n; vAcross = pose * vec3(-sin(mid) * way, cos(mid) * way, 0.); vUp = pose * vec3(0., 0., 1.);
   float besideRise = second ? aRise.z : aRise.x, beside = second ? aBeside.y : aBeside.x;
   vFold = vec4(atan(sin(aRise.y), cos(aRise.y) * abs(seen)), beside > 0. ? atan(sin(besideRise), cos(besideRise) * beside) : 0., abs(wide), beside > 0. ? abs(wide) : 0.);
+  vTurn = vec4(sin(vFold.x), cos(vFold.x), sin(vFold.y), cos(vFold.y));
+  vec2 about = uAnchor + uRadius * (corner == 0 ? .35 : .8) * vec2(cos(aTooth.x + wide * (second ? 1.5 : .5)), sin(aTooth.x + wide * (second ? 1.5 : .5))); vGlow = uBlank > .5 ? vec3(1.) : textureLod(uPage, (about - uMap.xy) / uMap.zw, 5.).rgb; vGlow *= vGlow;
   float w = 1. - p.z / uDistance;
   vec2 q = uCamera * w + (p.xy - uCamera);
   gl_Position = vec4(q.x / uSize.x * 2. - w, w - q.y / uSize.y * 2., -p.z / uDistance * .5 * w, w);
@@ -42,59 +49,63 @@ const FAN_FRAGMENT = `#version 300 es
 precision highp float;
 in vec2 vFlat;
 in vec2 vWeight;
+in vec3 vGlow;
 flat in vec3 vNormal, vAcross, vUp;
-flat in vec4 vFold;
+flat in vec4 vFold, vTurn;
 uniform sampler2D uPage;
 uniform vec4 uMap;                   // the picture on the page
 uniform float uBlank, uRadius, uPixel, uVeil;
-uniform vec3 uLight, uTint, uMetal, uLamp;
+uniform vec3 uLight, uTint, uMetal, uLamp, uHalf;
 out vec4 color;
 vec3 metal(vec3 c) { return c / max(1., max(c.r, max(c.g, c.b))); }   // too bright: paler, never another colour
-vec3 page(float lod) { vec3 c = uBlank > .5 ? vec3(1.) : textureLod(uPage, (vFlat - uMap.xy) / uMap.zw, lod).rgb; return c * c; }
 void main() {
   float alpha = 1.;
   float sum = max(vWeight.x + vWeight.y, 1e-5), s = vWeight.y / sum, r = sum * uRadius;
-  float here = vFold.x, reach = vFold.z * r, wide = reach * uPixel, steep = sin(here);
+  float reach = vFold.z * r, wide = reach * uPixel, steep = vTurn.x;
   // The edges of the wings are softened here, over one pixel: their rim, and the sides that touch no other pleat.
   alpha *= clamp((1. - sum) / max(fwidth(sum), 1e-5), 0., 1.);
   if (vFold.w == 0. && steep > .02) alpha *= clamp(s / max(fwidth(s), 1e-5), 0., 1.);
   // The picture is read sharp when the panel is large, softer when it is only a thread.
   vec2 dx = dFdx(vFlat), dy = dFdy(vFlat);
   float lod = max(0., .5 * log2(max(dot(dx, dx), dot(dy, dy))) + log2(uPixel) - .35);
-  vec3 lin = page(lod);
-  if (steep > .004) {
-    float there = vFold.y, wall = vFold.w * r;
+  vec3 lin = uBlank > .5 ? vec3(1.) : textureLod(uPage, (vFlat - uMap.xy) / uMap.zw, lod).rgb;
+  lin *= lin;
+  {
+    float wall = vFold.w * r;
     // Cross-section of the groove: the valley at the origin, this panel on the right, the facing one on the left.
-    vec2 n = vec2(-sin(here), cos(here)), down = vec2(-cos(here), -sin(here));
-    vec2 e = wall * vec2(-cos(there), sin(there)) + down * s * reach;
+    vec2 n = vec2(-vTurn.x, vTurn.y), down = vec2(-vTurn.y, -vTurn.x);
+    vec2 e = wall * vec2(-vTurn.w, vTurn.z) + down * s * reach;
     float le = length(e); e = le > 1e-3 ? e / le : down;
     float rise = dot(e, n), sky = rise > 0. ? .5 + .5 * dot(e, down) : 1.;
     vec2 l = vec2(dot(uLight, vAcross), dot(uLight, vUp));
-    float lit = l.x < 0. && rise > 0. ? smoothstep(-.28, .28, atan(l.y, -l.x) - atan(e.y, -e.x)) : 1.;
+    float lit = 1.; if (l.x < 0. && rise > 0.) lit = smoothstep(-.28, .28, atan(l.y, -l.x) - atan(e.y, -e.x));
     float relief = smoothstep(1., 9., wide), folded = smoothstep(0., .30, steep) * relief;
     // Paper is never quite plane: each panel hollows a little between its creases.
     vec3 normal = normalize(vNormal + vAcross * ((s - .5) * .55 * folded));
     float facing = max(dot(normal, uLight), 0.) / uLight.z;
     float light = 1. + ((.46 * sky * sky + .54 * facing * lit) * mix(1., .93, folded) - 1.) * relief;
-    vec3 own = lin, glow = page(5.);
+    vec3 own = lin, glow = vGlow;
     lin = own * mix(uTint, vec3(1.), min(light, 1.)) * min(max(light, 1.), 1.32);
     // Light sent back by the facing panel, and light that comes through the paper on the shaded side.
     lin += own * glow * (1. - sky) * .62 * relief + own * mix(glow, vec3(1., .95, .88), .35) * (1. - min(facing * lit, 1.)) * steep * .16 * relief;
-    float sheen = max(dot(normal, normalize(uLight + vec3(0., 0., 1.))), 0.); sheen *= sheen; sheen *= sheen; sheen *= sheen; sheen *= sheen; sheen *= sheen;
+    float sheen = max(dot(normal, uHalf), 0.); sheen *= sheen; sheen *= sheen; sheen *= sheen; sheen *= sheen; sheen *= sheen;
     lin += sheen * folded * lit * .11 * mix(vec3(1.), own, .5);
     // Gilded creases. The light of a lamp above the page runs along each thread like it does along a wire: every rib
     // carries its own bright spot, and the spots travel as the wings open.
-    float seen = reach * cos(here) * uPixel, ridge = (1. - s) * seen, valley = s * wide;
-    vec3 along = normalize(cross(vNormal, vAcross)), lamp = normalize(vec3(uLamp.xy - vFlat, uLamp.z) + vec3(0., 0., uLamp.z));
-    float glint = pow(max(1. - pow(dot(along, lamp), 2.), 0.), 26.);
-    float thread = (1. - smoothstep(.45, 1.25 + .35 * uPixel, ridge)) * folded * smoothstep(14., 90., r) * smoothstep(.8, 3., seen);
-    vec3 flash = mix(uMetal / max(uMetal.r, uMetal.b), vec3(1.), .36) * glint * 1.1, gold = metal(uMetal * (.20 + .46 * lit) + flash);
-    lin = mix(lin, gold, thread * .92);
-    lin *= 1. - (1. - smoothstep(0., 3.4, valley)) * folded * .34;
-    // Pleats packed edge to edge show nothing but their gilded ridges: they read as a leaf of metal, until they lie flat.
-    lin = mix(lin, metal(uMetal * .48 + flash * .8), (1. - smoothstep(.55, 2.4, seen)) * smoothstep(0., .30, steep));
-    // The cut edge of the sheet.
-    lin = mix(lin, gold, (1. - smoothstep(.4, 1.1 + .4 * uPixel, (uRadius - r) * uPixel)) * folded * .8);
+    float seen = reach * vTurn.y * uPixel, ridge = (1. - s) * seen, valley = s * wide, rim = (uRadius - r) * uPixel, groove = 1. - (1. - smoothstep(0., 3.4, valley)) * folded * .34;
+    // Only the pixels beside a crease or the edge of the sheet carry gold: the others are done here.
+    if (ridge > 1.25 + .35 * uPixel && seen > 2.4 && rim > 1.1 + .4 * uPixel) lin *= groove;
+    else {
+      vec3 along = normalize(cross(vNormal, vAcross)), lamp = normalize(vec3(uLamp.xy - vFlat, uLamp.z) + vec3(0., 0., uLamp.z));
+      float glint = pow(max(1. - pow(dot(along, lamp), 2.), 0.), 26.);
+      float thread = (1. - smoothstep(.45, 1.25 + .35 * uPixel, ridge)) * folded * smoothstep(14., 90., r) * smoothstep(.8, 3., seen);
+      vec3 flash = mix(uMetal / max(uMetal.r, uMetal.b), vec3(1.), .36) * glint * 1.1, gold = metal(uMetal * (.20 + .46 * lit) + flash);
+      lin = mix(lin, gold, thread * .92) * groove;
+      // Pleats packed edge to edge show nothing but their gilded ridges: they read as a leaf of metal, until they lie flat.
+      lin = mix(lin, metal(uMetal * .48 + flash * .8), (1. - smoothstep(.55, 2.4, seen)) * smoothstep(0., .30, steep));
+      // The cut edge of the sheet.
+      lin = mix(lin, gold, (1. - smoothstep(.4, 1.1 + .4 * uPixel, rim)) * folded * .8);
+    }
   }
   color = vec4(sqrt(clamp(lin, 0., 1.)), 1.) * alpha * uVeil;
 }`;
@@ -107,13 +118,21 @@ uniform vec4 uRect;
 out vec2 vAt, vUv;
 void main() { int i = int(aCorner); vUv = vec2(i & 1, i >> 1); vAt = uRect.xy + vUv * uRect.zw; gl_Position = vec4(vAt.x / uSize.x * 2. - 1., 1. - vAt.y / uSize.y * 2., 0., 1.); }`;
 
-// The page below, flat, with the shadow that the open wings throw on it.
+// The page below, as it is.
 const PAGE_FRAGMENT = `#version 300 es
 precision highp float;
 in vec2 vAt;
 uniform sampler2D uPage;
 uniform vec4 uMap;
-uniform float uBlank, uWindow, uReach, uStart, uHeight, uShade, uGap, uVeil;
+uniform float uBlank, uVeil;
+out vec4 color;
+void main() { color = vec4(uBlank > .5 ? vec3(1.) : texture(uPage, (vAt - uMap.xy) / uMap.zw).rgb, 1.) * uVeil; }`;
+
+// The shadow that the open wings throw on it: laid over the page, only as far as it reaches.
+const SHADE_FRAGMENT = `#version 300 es
+precision highp float;
+in vec2 vAt;
+uniform float uWindow, uReach, uStart, uHeight, uShade, uGap;
 uniform vec2 uPivot, uSpread;
 uniform vec3 uLight, uTint;
 out vec4 color;
@@ -125,16 +144,45 @@ float under(vec2 p, float soft) {
   return smoothstep(-soft, soft, edge) * (uGap > .001 ? smoothstep(-soft, soft, top) : 1.) * smoothstep(-soft, soft, uReach - r);
 }
 void main() {
-  float shade = 0.;
-  if (uShade > 0.) {
-    float r = length(vAt - uPivot), high = 4. + uHeight * min(r, uReach);
-    vec2 lean = uLight.xy / uLight.z;
-    shade = uShade * (.42 * under(vAt + lean * high * .9, 5. + high * .75) + .24 * under(vAt + lean * 5., 7.));
-  }
-  if (uWindow > .5) { color = vec4(uTint * .10, 1.) * shade * 1.15; return; }
-  vec3 c = uBlank > .5 ? vec3(1.) : texture(uPage, (vAt - uMap.xy) / uMap.zw).rgb;
-  color = vec4(sqrt(c * c * mix(vec3(1.), uTint, shade)), 1.) * uVeil;
+  float r = length(vAt - uPivot), high = 4. + uHeight * min(r, uReach); vec2 lean = uLight.xy / uLight.z;
+  float shade = uShade * (.42 * under(vAt + lean * high * .9, 5. + high * .75) + .24 * under(vAt + lean * 5., 7.));
+  color = uWindow > .5 ? vec4(uTint * .10, 1.) * shade * 1.15 : vec4(sqrt(mix(vec3(1.), uTint, shade)), 1.);
 }`;
+
+// Where the open wings will lie: their place is marked with plain paper, so that the card skips all that they hide.
+const MASK_VERTEX = `#version 300 es
+precision highp float;
+layout(location=0) in float aCorner;
+layout(location=1) in vec4 aTooth;
+layout(location=2) in vec4 aRise;
+uniform vec2 uSize, uCamera; uniform vec3 uPlace; uniform float uRadius, uDistance;
+vec3 ray(float a, float e) { return vec3(cos(a) * cos(e), sin(a) * cos(e), sin(e)); }
+void main() {
+  int at = int(aCorner), corner = at % 3; float seen = aTooth.w;
+  vec3 p = uPlace + (corner == 0 ? vec3(0.) : corner == 1 ? ray(at > 2 ? aTooth.z + 2. * seen : aTooth.z, 0.) : ray(aTooth.z + seen, aRise.y)) * uRadius;
+  float w = 1. - p.z / uDistance; vec2 q = uCamera * w + (p.xy - uCamera); gl_Position = vec4(q.x / uSize.x * 2. - w, w - q.y / uSize.y * 2., -p.z / uDistance * .5 * w, w);
+}`;
+const MASK_FRAGMENT = `#version 300 es
+precision lowp float;
+out vec4 color;
+void main() { color = vec4(.945, .945, .95, 1.); }`;
+// A pleat that has come to lie flat is the page itself.
+const FLAT_FRAGMENT = `#version 300 es
+precision highp float;
+in vec2 vFlat, vWeight;
+uniform sampler2D uPage;
+uniform vec4 uMap;
+uniform float uBlank, uVeil;
+out vec4 color;
+void main() { float sum = vWeight.x + vWeight.y; color = vec4(uBlank > .5 ? vec3(1.) : textureLod(uPage, (vFlat - uMap.xy) / uMap.zw, 0.).rgb, 1.) * clamp((1. - sum) / max(fwidth(sum), 1e-5), 0., 1.) * uVeil; }`;
+
+const LAYER_VERTEX = `#version 300 es
+precision highp float;
+layout(location=0) in float aCorner;
+uniform vec2 uSize;
+uniform vec4 uRect, uPart;           // the whole picture on the page, and the part of it that is drawn
+out vec2 vAt, vUv;
+void main() { int i = int(aCorner); vUv = mix(uPart.xy, uPart.zw, vec2(i & 1, i >> 1)); vAt = uRect.xy + vUv * uRect.zw; gl_Position = vec4(vAt.x / uSize.x * 2. - 1., 1. - vAt.y / uSize.y * 2., 0., 1.); }`;
 
 // A cut-out picture: a jewel, a plant, or the shadow of either on the paper.
 const LAYER_FRAGMENT = `#version 300 es
@@ -142,7 +190,7 @@ precision highp float;
 in vec2 vAt, vUv;
 uniform sampler2D uPicture, uMask;
 uniform vec4 uHole;                  // where the mask lies on the page
-uniform float uBlur, uVeil, uShade, uShadow, uFire, uSway, uMirror, uMasked, uPlain;
+uniform float uBlur, uVeil, uShade, uShadow, uFire, uSway, uMirror, uMasked, uPlain, uLod;
 uniform vec3 uTint;
 uniform vec2 uGlance;
 uniform vec4 uGlow;                  // a light that flies over the page: its place, how far it reaches, its strength
@@ -155,13 +203,13 @@ void main() {
   uv.x += uSway * (1. - uv.y) * (1. - uv.y);    // a plant bends from its foot
   float mask = 1.;
   if (uMasked > .5) { vec2 m = (vAt - uHole.xy) / uHole.zw, o = abs(m - .5); mask = max(o.x, o.y) < .5 ? smoothstep(.2, .8, texture(uMask, m).r) : 0.; }
-  float near = 0.; if (uGlow.w > 0.) { vec2 d = (vAt - uGlow.xy) / uGlow.z; near = exp(-dot(d, d)); }
-  if (uPlain > .5) { color = vec4(uTint + (uGlow.w > 0. ? max(vec3(.075, .112, .126) * near * uGlow.w + (hash(gl_FragCoord.xy) - .5) / 255., 0.) : vec3(0.)), 1.) * mask * uVeil; return; }
+  float near = 0.; if (uGlow.w > 0.) { vec2 d = (vAt - uGlow.xy) / uGlow.z; near = max(0., 1. - dot(d, d) * .2); near *= near * near * near * near; }
+  if (uPlain > .5) { color = vec4(uTint + (near > .004 ? max(vec3(.075, .112, .126) * near * uGlow.w + (hash(gl_FragCoord.xy) - .5) / 255., 0.) : vec3(0.)), 1.) * mask * uVeil; return; }
   vec2 o = abs(uv - .5);
   if (max(o.x, o.y) > .5) { color = vec4(0.); return; }
   if (uShadow > 0.) { float a = textureLod(uPicture, uv, uBlur).a * uShadow * mask; color = vec4(uTint * a, a); return; }
-  float lod = max(0., .5 * log2(max(dot(dFdx(uv), dFdx(uv)), dot(dFdy(uv), dFdy(uv)))) + log2(float(textureSize(uPicture, 0).x)) - .4);
-  vec4 c = textureLod(uPicture, uv, max(lod, uBlur));
+  vec4 c = textureLod(uPicture, uv, max(uLod, uBlur));
+  if (c.a < .003) { color = vec4(0.); return; }
   // The stones answer the light: small coloured flashes on their brightest facets, which move with the hand.
   if (uFire > 0. && uMasked < .5) {
     float gem = texture(uMask, uv).r * uFire;
@@ -247,6 +295,7 @@ export function flatten(f, state, reach, x, y) {
   return null;
 }
 
+const WHOLE = [[0, 0, 1, 1]];
 export function createPress(canvas) {
   const press = { lost: false, canvas, fine: 1, scale: '' };
   // Phones sometimes take the graphics surface back: the page then falls back to its plain layout.
@@ -255,8 +304,8 @@ export function createPress(canvas) {
   if (!gl) return null;
   // Without a graphics card the processor does this work: the page is told, so that it asks for less while things move.
   const card = gl.getExtension('WEBGL_debug_renderer_info'); press.soft = /swiftshader|llvmpipe|softpipe|software|basic render|warp/i.test(gl.getParameter(card ? card.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
-  const fanP = build(gl, FAN_VERTEX, FAN_FRAGMENT), pageP = build(gl, QUAD_VERTEX, PAGE_FRAGMENT), layerP = build(gl, QUAD_VERTEX, LAYER_FRAGMENT);
-  press.ready = built(gl, [fanP, pageP, layerP]);
+  const fanP = build(gl, FAN_VERTEX, FAN_FRAGMENT), pageP = build(gl, QUAD_VERTEX, PAGE_FRAGMENT), shadeP = build(gl, QUAD_VERTEX, SHADE_FRAGMENT), maskP = build(gl, MASK_VERTEX, MASK_FRAGMENT), flatP = build(gl, FAN_VERTEX, FLAT_FRAGMENT), layerP = build(gl, LAYER_VERTEX, LAYER_FRAGMENT);
+  press.ready = built(gl, [fanP, pageP, shadeP, maskP, flatP, layerP]);
   const buffer = gl.createBuffer(), teeth = gl.createVertexArray(), none = gl.createVertexArray(), aniso = gl.getExtension('EXT_texture_filter_anisotropic');
   const corners = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, corners); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 1, 2, 3, 4, 5]), gl.STATIC_DRAW);
   for (const v of [none, teeth]) { gl.bindVertexArray(v); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 1, gl.FLOAT, false, 0, 0); }
@@ -312,14 +361,14 @@ export function createPress(canvas) {
   // The flat page: `page` a texture, null for blank paper, 'window' for what lies behind the canvas. The wings throw their shadow on it.
   // `veil` lets what is already drawn show through.
   function paper(o) {
-    const { fold, state, page = null } = o, u = pageP.at, win = page === 'window', reach = o.reach || 0, place = o.place || fold?.pivot || [0, 0];
-    gl.useProgram(pageP.p); gl.bindVertexArray(none);
-    gl.uniform2f(u.uSize, W, H); gl.uniform4f(u.uRect, 0, 0, W, H); gl.uniform4f(u.uMap, ...mapOf(win ? null : page)); gl.uniform1f(u.uVeil, o.veil ?? 1);
-    gl.uniform1f(u.uBlank, page && !win ? 0 : 1); gl.uniform1f(u.uWindow, win ? 1 : 0); gl.uniform1f(u.uReach, reach); gl.uniform1f(u.uStart, fold?.start || 0);
-    gl.uniform2f(u.uSpread, state ? state[0].spread : 0, state ? state[1].spread : 0); gl.uniform1f(u.uHeight, state ? Math.sin(Math.max(...state.map(s => s.list.at(-1).up))) : 0);
-    gl.uniform2f(u.uPivot, place[0], place[1]); gl.uniform1f(u.uShade, state ? (o.shade ?? 1) * clamp(reach / 90) : 0); gl.uniform1f(u.uGap, o.gap || 0);
-    gl.uniform3f(u.uLight, ...unit(o.light || [-.5, -.5, .7])); gl.uniform3f(u.uTint, ...o.tint || [.3, .33, .4]);
-    bind(0, u.uPage, win ? null : page); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    const { fold, state, page = null } = o, win = page === 'window', reach = o.reach || 0, place = o.place || fold?.pivot || [0, 0];
+    gl.bindVertexArray(none);
+    if (!win) { const u = pageP.at; gl.useProgram(pageP.p); gl.uniform2f(u.uSize, W, H); gl.uniform4f(u.uRect, 0, 0, W, H); gl.uniform4f(u.uMap, ...mapOf(page)); gl.uniform1f(u.uVeil, o.veil ?? 1); gl.uniform1f(u.uBlank, page ? 0 : 1); bind(0, u.uPage, page); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }
+    const shade = state ? (o.shade ?? 1) * clamp(reach / 90) : 0; if (shade <= 0) return;
+    const u = shadeP.at, light = unit(o.light || [-.5, -.5, .7]), height = Math.sin(Math.max(...state.map(s => s.list.at(-1).up))), lean = Math.hypot(light[0], light[1]) / light[2], far = reach + (4 + height * reach) * (lean * .9 + .75) + lean * 5 + 12, l = Math.max(0, place[0] - far), t = Math.max(0, place[1] - far);
+    gl.useProgram(shadeP.p); gl.uniform2f(u.uSize, W, H); gl.uniform4f(u.uRect, l, t, Math.min(W, place[0] + far) - l, Math.min(H, place[1] + far) - t); gl.uniform1f(u.uWindow, win ? 1 : 0); gl.uniform1f(u.uReach, reach); gl.uniform1f(u.uStart, fold.start); gl.uniform2f(u.uSpread, state[0].spread, state[1].spread);
+    gl.uniform1f(u.uHeight, height); gl.uniform2f(u.uPivot, place[0], place[1]); gl.uniform1f(u.uShade, shade); gl.uniform1f(u.uGap, o.gap || 0); gl.uniform3f(u.uLight, ...light); gl.uniform3f(u.uTint, ...o.tint || [.3, .33, .4]);
+    if (!win) gl.blendFunc(gl.ZERO, gl.SRC_COLOR); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
   }
 
   const buffers = (f, state, gap) => {
@@ -335,24 +384,38 @@ export function createPress(canvas) {
     return data;
   };
 
+  // Of all the pleats, those that `keep` chooses. A pleat takes ten numbers.
+  const some = (data, keep) => { const n = data.length / 20, out = []; for (let w = 0; w < 2; w++) for (let i = 0; i < n; i++) { const at = (w * n + i) * 10; if (keep(i, n, data[at + 5])) out.push(data.subarray(at, at + 10)); } const all = new Float32Array(out.length * 10); out.forEach((x, i) => all.set(x, i * 10)); return all; };
+
+  // Marks where the wings will lie, a little inside their edges, which are soft. Until `shown` what is drawn is skipped there.
+  function hide({ fold, state, gap = 0, reach, place }) {
+    const u = maskP.at, data = some(buffers(fold, state, gap), (i, n) => i < n - 1 && (i || !gap)); if (!data.length || reach < 40) return;
+    gl.useProgram(maskP.p); gl.bindVertexArray(teeth); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LESS); gl.depthMask(true); gl.clear(gl.DEPTH_BUFFER_BIT);
+    gl.bindBuffer(gl.ARRAY_BUFFER, buffer); gl.bufferData(gl.ARRAY_BUFFER, data, gl.DYNAMIC_DRAW); gl.uniform2f(u.uSize, W, H); gl.uniform2f(u.uCamera, W / 2, H / 2); gl.uniform1f(u.uDistance, 1700); gl.uniform3f(u.uPlace, place[0], place[1], 0); gl.uniform1f(u.uRadius, reach - 4);
+    gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, data.length / 10); gl.depthMask(false);
+  }
+  const shown = () => { gl.depthMask(true); gl.disable(gl.DEPTH_TEST); };
+
   // The wings, with `page` printed on them. `place` is where their centre stands, `pose` the turn of each wing in space.
   function fan(o) {
-    const { fold, state, page = null, gap = 0 } = o, u = fanP.at, place = o.place || [...fold.pivot, 0], data = buffers(fold, state, gap);
-    gl.useProgram(fanP.p); gl.bindVertexArray(teeth); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.clear(gl.DEPTH_BUFFER_BIT);
-    gl.bindBuffer(gl.ARRAY_BUFFER, buffer); gl.bufferData(gl.ARRAY_BUFFER, data, gl.DYNAMIC_DRAW);
-    gl.uniform2f(u.uSize, W, H); gl.uniform2f(u.uCamera, ...o.camera || [W / 2, H / 2]); gl.uniform1f(u.uDistance, o.distance || 1700);
-    gl.uniform2f(u.uAnchor, ...fold.pivot); gl.uniform3f(u.uPlace, place[0], place[1], place[2] || 0);
-    gl.uniformMatrix3fv(u.uPose, false, new Float32Array([...o.pose ? o.pose[0] : FLAT_POSE, ...o.pose ? o.pose[1] : FLAT_POSE]));
-    gl.uniform1f(u.uRadius, o.reach ?? fold.radius); gl.uniform1f(u.uPixel, DPR); gl.uniform1f(u.uVeil, o.veil ?? 1);
-    gl.uniform4f(u.uMap, ...mapOf(page)); gl.uniform1f(u.uBlank, page ? 0 : 1);
-    gl.uniform3f(u.uLight, ...unit(o.light || [-.5, -.5, .7])); gl.uniform3f(u.uTint, ...o.tint || [.3, .33, .4]); gl.uniform3f(u.uMetal, ...o.metal || GOLD); gl.uniform3f(u.uLamp, W * .42, H * .30, Math.max(W, H) * .30);
-    bind(0, u.uPage, page); gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, data.length / 10); gl.disable(gl.DEPTH_TEST);
+    const { fold, state, page = null, gap = 0 } = o, place = o.place || [...fold.pivot, 0], data = buffers(fold, state, gap), light = unit(o.light || [-.5, -.5, .7]), pose = new Float32Array([...o.pose ? o.pose[0] : FLAT_POSE, ...o.pose ? o.pose[1] : FLAT_POSE]);
+    gl.bindVertexArray(teeth); gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.depthFunc(gl.LEQUAL); gl.clear(gl.DEPTH_BUFFER_BIT);
+    for (const [{ p, at: u }, list] of [[flatP, some(data, (i, n, up) => up === 0)], [fanP, some(data, (i, n, up) => up !== 0)]]) {
+      if (!list.length) continue;
+      gl.useProgram(p); gl.bindBuffer(gl.ARRAY_BUFFER, buffer); gl.bufferData(gl.ARRAY_BUFFER, list, gl.DYNAMIC_DRAW);
+      gl.uniform2f(u.uSize, W, H); gl.uniform2f(u.uCamera, ...o.camera || [W / 2, H / 2]); gl.uniform1f(u.uDistance, o.distance || 1700);
+      gl.uniform2f(u.uAnchor, ...fold.pivot); gl.uniform3f(u.uPlace, place[0], place[1], place[2] || 0); gl.uniformMatrix3fv(u.uPose, false, pose);
+      gl.uniform1f(u.uRadius, o.reach ?? fold.radius); gl.uniform1f(u.uPixel, DPR); gl.uniform1f(u.uVeil, o.veil ?? 1); gl.uniform4f(u.uMap, ...mapOf(page)); gl.uniform1f(u.uBlank, page ? 0 : 1);
+      if (p === fanP.p) { gl.uniform3f(u.uLight, ...light); gl.uniform3f(u.uHalf, ...unit([light[0], light[1], light[2] + 1])); gl.uniform3f(u.uTint, ...o.tint || [.3, .33, .4]); gl.uniform3f(u.uMetal, ...o.metal || GOLD); gl.uniform3f(u.uLamp, W * .42, H * .30, Math.max(W, H) * .30); }
+      bind(0, u.uPage, page); gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, list.length / 10);
+    }
+    gl.disable(gl.DEPTH_TEST);
   }
 
   // A square surface with smooth edges, `side` pixels wide, for a small subject that has a volume. `draw` fills it; the picture it
   // returns is laid on the page like any other.
   let small;
-  function aside(side, draw) {
+  function aside(side, draw, mips = true) {
     if (!small || small.side !== side) {
       if (small) { gl.deleteFramebuffer(small.many); gl.deleteFramebuffer(small.one); gl.deleteRenderbuffer(small.color); gl.deleteRenderbuffer(small.depth); gl.deleteTexture(small.tex); }
       const samples = Math.min(4, gl.getParameter(gl.MAX_SAMPLES)); small = { side, w: side, h: side, many: gl.createFramebuffer(), one: gl.createFramebuffer(), color: gl.createRenderbuffer(), depth: gl.createRenderbuffer(), tex: gl.createTexture() };
@@ -362,7 +425,7 @@ export function createPress(canvas) {
     }
     gl.disable(gl.SCISSOR_TEST); gl.bindFramebuffer(gl.FRAMEBUFFER, small.many); gl.viewport(0, 0, side, side); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); draw();
     gl.bindFramebuffer(gl.READ_FRAMEBUFFER, small.many); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, small.one); gl.blitFramebuffer(0, 0, side, side, 0, 0, side, side, gl.COLOR_BUFFER_BIT, gl.NEAREST); gl.invalidateFramebuffer(gl.READ_FRAMEBUFFER, [gl.COLOR_ATTACHMENT0, gl.DEPTH_ATTACHMENT]);
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.bindTexture(gl.TEXTURE_2D, small.tex); gl.generateMipmap(gl.TEXTURE_2D); gl.viewport(...port); gl.enable(gl.SCISSOR_TEST); gl.disable(gl.DEPTH_TEST); return small;
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.bindTexture(gl.TEXTURE_2D, small.tex); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAX_LEVEL, mips ? 1000 : 0); if (mips) gl.generateMipmap(gl.TEXTURE_2D); gl.viewport(...port); gl.enable(gl.SCISSOR_TEST); gl.disable(gl.DEPTH_TEST); return small;
   }
 
   // A cut-out at [x, y, width, height]. `shadow` draws its shadow, `hole` keeps it inside a mask, `fire` lights the stones that `mask` shows.
@@ -372,7 +435,10 @@ export function createPress(canvas) {
     gl.uniform2f(u.uSize, W, H); gl.uniform4f(u.uRect, ...rect); gl.uniform4f(u.uHole, ...o.hole || [0, 0, 1, 1]); gl.uniform1f(u.uMasked, o.hole ? 1 : 0); gl.uniform1f(u.uPlain, t ? 0 : 1);
     gl.uniform1f(u.uBlur, o.blur || 0); gl.uniform1f(u.uVeil, o.veil ?? 1); gl.uniform1f(u.uShade, o.shade ?? 1); gl.uniform1f(u.uShadow, o.shadow || 0); gl.uniform1f(u.uFire, o.fire || 0);
     gl.uniform1f(u.uSway, o.sway || 0); gl.uniform1f(u.uMirror, o.mirror ? 1 : 0); gl.uniform3f(u.uTint, ...o.tint || [0, 0, 0]); gl.uniform2f(u.uGlance, ...o.glance || [0, 0]); gl.uniform4f(u.uGlow, ...o.glow || [0, 0, 1, 0]);
-    bind(0, u.uPicture, t); bind(1, u.uMask, o.mask); gl.activeTexture(gl.TEXTURE0); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    gl.uniform1f(u.uLod, t?.w ? Math.max(0, Math.log2(t.w / Math.abs(rect[2]) / DPR) - .4) : 0);
+    bind(0, u.uPicture, t); bind(1, u.uMask, o.mask); gl.activeTexture(gl.TEXTURE0);
+    // `parts`: where the picture holds something, [left, top, right, bottom] in shares of it. A plant that bends needs a little room.
+    for (const [a, b, c, d] of o.parts || WHOLE) { const room = o.parts ? Math.abs(o.sway || 0) * (1 - b) * (1 - b) + .006 : 0, l = o.mirror ? 1 - c : a, r = o.mirror ? 1 - a : c; gl.uniform4f(u.uPart, l - room, b, r + room, d); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }
   }
-  return Object.defineProperties(press, Object.getOwnPropertyDescriptors({ gl, texture, keep, begin, get density() { return DPR; }, get window() { return [W, H]; }, only, paper, fan, layer, aside, forget: t => t && gl.deleteTexture(t.tex) }));
+  return Object.defineProperties(press, Object.getOwnPropertyDescriptors({ gl, texture, keep, begin, get density() { return DPR; }, get window() { return [W, H]; }, only, paper, hide, shown, fan, layer, aside, forget: t => t && gl.deleteTexture(t.tex) }));
 }
