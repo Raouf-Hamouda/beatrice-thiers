@@ -1,17 +1,17 @@
-// The butterfly, reduced to its idea: the six folded planes that are the wings of her emblem. In the air they open, at rest they
-// are the emblem. Nothing else is drawn: no insect, only planes of paper and their edges.
-import { build, built, clamp, mix } from './pli.js?v=de9fa147';
+// The butterfly: the wings of her emblem themselves, three long blades on each side, drawn in line. In the air they open and close
+// like a fan; at rest they are the emblem. Nothing else is drawn.
+import { build, built, clamp, mix } from './pli.js?v=214e8b68';
 
-// Each plane: its place in the emblem (point, first end, second end, strength of its line), then the same three points in the air:
-// where it is held along the body, and for both ends how far, at which angle, how late it follows the beat of the wings, and how much
-// the fold it belongs to stands out.
-const PLANES = [
-  { goal: [[1104, 675], [1704, 606], [1649, 748]], strong: .45, foot: -8, rays: [0, 0, .50], ends: [[206, -16, .055, 0], [276, -57, .090, 0]] },
-  { goal: [[1132, 676], [1614, 543], [1649, 655]], strong: .65, foot: 12, rays: [.22, 0, 1], ends: [[232, 71, .034, 0], [410, 42, .010, .30]] },
-  { goal: [[1184, 675], [1706, 603], [1849, 697]], strong: 1, foot: 8, rays: [0, 0, .22], ends: [[410, 42, .010, .30], [246, 6, .064, 0]] },
+// Each blade: its place in the emblem (point, first end, second end), the strength of its line, how far it turns when the fan is
+// open, in degrees, and how late each of its ends follows the beat of the wing.
+const BLADES = [
+  { goal: [[1104, 675], [1704, 606], [1649, 748]], strong: .45, turn: -30, late: [.050, .075] },
+  { goal: [[1132, 676], [1614, 543], [1649, 655]], strong: .65, turn: 34, late: [.030, .018] },
+  { goal: [[1184, 675], [1706, 603], [1849, 697]], strong: 1, turn: 6, late: [.012, .034] },
 ];
 const RAD = Math.PI / 180, LAMP = [-.44, .62, .65], HEART = 952.5;
-export const REACH = 410, EDGES = 18, RIBS = 2 * PLANES.reduce((n, p) => n + p.rays.filter(Boolean).length, 0);   // length of a wing in the air, in its own units; edges of the six planes, and how many of them a trace keeps
+const LONG = .55, RAISED = 20;   // length of a blade in the air against the emblem; how far the whole wing stays raised in the air, in degrees
+export const REACH = 420;        // length of a wing in the air, in its own units
 
 const times = (a, b) => [0, 1, 2].flatMap(c => [0, 1, 2].map(r => a[r] * b[c * 3] + a[3 + r] * b[c * 3 + 1] + a[6 + r] * b[c * 3 + 2]));
 // Turn of the whole: it leans away from the eye (`tilt`), rolls into its curves (`bank`) and heads somewhere (`heading`).
@@ -20,83 +20,71 @@ export function attitude(heading, tilt, bank) {
   return times([h, -g, 0, g, h, 0, 0, 0, 1], times([1, 0, 0, 0, c, -s, 0, s, c], [p, 0, -q, 0, 1, 0, q, 0, p]));
 }
 
-// The six planes as they are seen: three points each, in points of the page, and how light each one is. `beat` gives the angle of
-// the wings for a delay. `open` goes from 0, in the air, to 1, the emblem that lies at `emblem`, [left, top, points for one unit].
+// The six blades as they are seen: three points each, in points of the page, and how light each one is. `beat` gives, for a delay,
+// the angle of the wings and how far the fan is open. `open` goes from 0, in the air, to 1, the emblem that lies at `emblem`,
+// [left, top, points for one unit].
 export function pose({ at: [x, y], size, turn: m, beat, open = 0, emblem = [0, 0, 1], eye = 1700 }) {
   const see = ([X, Y, Z]) => { const q = [0, 1, 2].map(r => (m[r] * X + m[3 + r] * Y + m[6 + r] * Z) * size), k = eye / (eye - q[2]); return [x + q[0] * k, y - q[1] * k, q[2]]; }, out = [];
-  for (const side of [-1, 1]) for (const { goal, strong, foot, ends, rays } of PLANES) {
-    const space = [[side * 5, foot, 0], ...ends.map(([r, a, late, fold]) => { const l = beat(late) + fold * (1 - open), X = r * Math.cos(a * RAD); return [side * (5 + X * Math.cos(l)), foot + r * Math.sin(a * RAD), X * Math.sin(l)]; })], seen = space.map(see);
-    const [u, v] = [1, 2].map(i => seen[i].map((n, j) => n - seen[0][j])), n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]], l = Math.hypot(...n) || 1, face = n[2] < 0 ? -1 : 1, light = clamp((n[0] * LAMP[0] - n[1] * LAMP[1] + n[2] * LAMP[2]) / l * face);
+  for (const side of [-1, 1]) for (const { goal, strong, turn, late } of BLADES) {
+    const foot = 8 + (goal[0][0] - 1104) * LONG * .5, seen = [0, 0, 1].map((i, n) => {
+      if (!n) return [side * foot, 0, 0];
+      const [lift, fan] = beat(late[i]), a = (RAISED * (1 - open) + turn * fan) * RAD, [dx, dy] = [(goal[n][0] - goal[0][0]) * LONG, (goal[0][1] - goal[n][1]) * LONG], X = foot + dx * Math.cos(a) - dy * Math.sin(a);
+      return [side * X * Math.cos(lift), dx * Math.sin(a) + dy * Math.cos(a), X * Math.sin(lift)];
+    }).map(see);
+    const [u, v] = [1, 2].map(i => seen[i].map((n, j) => n - seen[0][j])), n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]], l = Math.hypot(...n) || 1, light = clamp((n[0] * LAMP[0] - n[1] * LAMP[1] + n[2] * LAMP[2]) / l * (n[2] < 0 ? -1 : 1));
     let points = seen.map(p => [p[0], p[1]]);
-    if (open > 0) {   // each end turns around its point while the plane closes
+    if (open > 0) {   // each end turns around the point of the blade while it takes its place
       const place = goal.map(([X, Y]) => [emblem[0] + emblem[2] * (side > 0 ? X : 2 * HEART - X), emblem[1] + emblem[2] * Y]), point = [0, 1].map(i => mix(points[0][i], place[0][i], open));
       points = [point, ...[1, 2].map(i => { const [ax, ay] = [side * (points[i][0] - points[0][0]), points[i][1] - points[0][1]], [bx, by] = [side * (place[i][0] - place[0][0]), place[i][1] - place[0][1]], a = mix(Math.atan2(ay, ax), Math.atan2(by, bx), open), r = mix(Math.hypot(ax, ay), Math.hypot(bx, by), open); return [point[0] + side * Math.cos(a) * r, point[1] + Math.sin(a) * r]; })];
     }
-    out.push({ points, light, strong: mix(1, strong, open), rays, depth: (seen[1][2] + seen[2][2]) / 2 });
+    out.push({ points, light, strong, depth: (seen[1][2] + seen[2][2]) / 2 });
   }
-  return out;
+  return out.sort((a, b) => a.depth - b.depth);   // what is further away first
 }
 
-const COMMON = `#version 300 es
+// A blade is drawn in one stroke, paper and edge together, by its distance to its three sides: sharp at any size, without any
+// surface beside the page. With `uSoft` the same blade is the shadow it throws.
+const VERTEX = `#version 300 es
 precision highp float;
 layout(location=0) in float aCorner;
-uniform vec2 uWindow; uniform float uNow, uLong, uGather; uniform vec4 uGoal[18];
-out float vAlpha;
-float left(float born) { float u = clamp(1. - (uNow - born) / uLong, 0., 1.); return u * u; }
-vec4 onScreen(vec2 p) { return vec4(p.x / uWindow.x * 2. - 1., 1. - p.y / uWindow.y * 2., 0., 1.); }`;
-const LINE_VERTEX = COMMON + `
-layout(location=1) in vec4 aEnds;    // the two ends of an edge
-layout(location=2) in vec3 aLife;    // when it was drawn, its strength, which edge it is
-uniform float uWide, uPixel; out float vAcross;
+layout(location=1) in vec4 aFirst;   // the point of the blade and its first end
+layout(location=2) in vec4 aSecond;  // its second end, the strength of its edge, how light its paper is
+layout(location=3) in float aVeil;
+uniform vec2 uWindow, uShift; uniform float uRoom;
+out vec2 vAt; out float vAlong; flat out vec4 vFirst; flat out vec2 vSecond; flat out vec3 vLook;
 void main() {
-  vec4 e = mix(aEnds, uGoal[int(aLife.z)], uGather); int i = int(aCorner); float along = float(i & 1), across = i > 1 ? 1. : -1., w = uWide + 1. / uPixel; vec2 d = e.zw - e.xy; d = d / max(length(d), 1e-3);
-  vAcross = across * w; vAlpha = aLife.y * left(aLife.x); gl_Position = onScreen(mix(e.xy, e.zw, along) + vec2(-d.y, d.x) * across * w);
+  vec2 o = aFirst.xy + uShift, a = aFirst.zw + uShift, b = aSecond.xy + uShift, x = (a + b) * .5 - o; float l = max(length(x), 1e-3); x /= l; vec2 y = vec2(-x.y, x.x), p = vec2(dot(a - o, x), dot(a - o, y)), q = vec2(dot(b - o, x), dot(b - o, y));
+  int i = int(aCorner); vec2 s = mix(min(vec2(0.), min(p, q)) - uRoom, max(vec2(0.), max(p, q)) + uRoom, vec2(i & 1, i >> 1));
+  vAt = o + x * s.x + y * s.y; vAlong = s.x / l; vFirst = vec4(o, a); vSecond = b; vLook = vec3(aSecond.zw, aVeil); gl_Position = vec4(vAt.x / uWindow.x * 2. - 1., 1. - vAt.y / uWindow.y * 2., 0., 1.);
 }`;
-const LINE_FRAGMENT = `#version 300 es
+const FRAGMENT = `#version 300 es
 precision highp float;
-in float vAlpha, vAcross; uniform float uWide, uPixel, uVeil; uniform vec3 uInk; out vec4 color;
-void main() { color = vec4(uInk, 1.) * clamp((uWide - abs(vAcross)) * uPixel + .5, 0., 1.) * vAlpha * uVeil; }`;
-const PLANE_VERTEX = COMMON + `
-layout(location=1) in vec4 aFirst;   // the point of the plane and its first end
-layout(location=2) in vec4 aSecond;  // its second end, when it was drawn, how light it is
-layout(location=3) in float aEdge;
-out float vLight; out float vAway;
+in vec2 vAt; in float vAlong; flat in vec4 vFirst; flat in vec2 vSecond; flat in vec3 vLook;
+uniform float uWide, uPixel, uSolid, uSoft; uniform vec3 uInk, uPaper, uDark;
+out vec4 color;
+float far(vec2 a, vec2 b) { vec2 d = b - a, q = vAt - a; return length(q - d * clamp(dot(q, d) / max(dot(d, d), 1e-4), 0., 1.)); }
+float turn(vec2 a, vec2 b) { vec2 d = b - a, q = vAt - a; return d.x * q.y - d.y * q.x; }
 void main() {
-  int i = int(aCorner), k = int(aEdge); vec2 p = i == 0 ? mix(aFirst.xy, uGoal[k].xy, uGather) : i == 1 ? mix(aFirst.zw, uGoal[k].zw, uGather) : mix(aSecond.xy, uGoal[k + 1].zw, uGather);
-  vAlpha = left(aSecond.z); vLight = aSecond.w; vAway = i == 0 ? 0. : 1.; gl_Position = onScreen(p);
+  vec2 o = vFirst.xy, a = vFirst.zw, b = vSecond; float d = min(far(o, a), min(far(a, b), far(b, o))); vec3 t = vec3(turn(o, a), turn(a, b), turn(b, o)); float away = all(greaterThanEqual(t, vec3(0.))) || all(lessThanEqual(t, vec3(0.))) ? -d : d;
+  if (uSoft > 0.) { float s = uSolid * smoothstep(uSoft, -uSoft, away) * vLook.z; color = vec4(uDark * s, s); return; }
+  float paper = uSolid * clamp(.5 - away * uPixel, 0., 1.), edge = clamp((uWide - d) * uPixel + .5, 0., 1.) * vLook.x; vec3 c = mix(uDark, uPaper, clamp(.12 + vLook.y, 0., 1.) * mix(.70, 1., smoothstep(0., .8, vAlong)));
+  color = (vec4(uInk, 1.) * edge + vec4(c, 1.) * paper * (1. - edge)) * vLook.z;
 }`;
-const PLANE_FRAGMENT = `#version 300 es
-precision highp float;
-in float vAlpha, vLight, vAway; uniform float uVeil, uSolid; uniform vec3 uDark, uPaper; out vec4 color;
-void main() { vec3 c = mix(uDark, uPaper, clamp(.10 + vLight * 1.02, 0., 1.) * mix(.72, 1., smoothstep(0., .8, vAway))); float a = vAlpha * uVeil * mix(uSolid * (.25 + .75 * vLight), uSolid, uSolid); color = vec4(c * a, a); }`;
 
-const FULL = [];
 export class Sign {
-  // The programs are only asked for here: the browser prepares them on the side, and `ready` says when they can be used.
+  // The program is only asked for here: the browser prepares it on the side, and `ready` says when it can be used.
   constructor(gl) {
-    this.gl = gl; this.line = build(gl, LINE_VERTEX, LINE_FRAGMENT); this.plane = build(gl, PLANE_VERTEX, PLANE_FRAGMENT); this.ready = built(gl, [this.line, this.plane]).then(() => { this.done = true; });
-    this.corners = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, this.corners); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 1, 2, 3]), gl.STATIC_DRAW); this.one = this.sheet(1);
+    this.gl = gl; this.blade = build(gl, VERTEX, FRAGMENT); this.ready = built(gl, [this.blade]).then(() => { this.done = true; });
+    const fill = (target, data) => { gl.bindBuffer(gl.ARRAY_BUFFER, target); if (data) gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(data), gl.STATIC_DRAW); }, corners = gl.createBuffer(); this.sheet = gl.createVertexArray(); this.data = gl.createBuffer();
+    gl.bindVertexArray(this.sheet); fill(corners, [0, 1, 2, 3]); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 1, gl.FLOAT, false, 0, 0); fill(this.data);
+    [[1, 4, 0], [2, 4, 16], [3, 1, 32]].forEach(([i, n, o]) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, 36, o); gl.vertexAttribDivisor(i, 1); }); gl.bindVertexArray(null);
   }
-  // Room for `count` drawings of the six planes, one after the other in time.
-  sheet(count, per = EDGES) {
-    const { gl } = this, make = (floats, parts) => { const v = gl.createVertexArray(), b = gl.createBuffer(); gl.bindVertexArray(v); gl.bindBuffer(gl.ARRAY_BUFFER, this.corners); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 1, gl.FLOAT, false, 0, 0); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(floats).fill(-1e6), gl.DYNAMIC_DRAW); let o = 0; parts.forEach((n, i) => { gl.enableVertexAttribArray(i + 1); gl.vertexAttribPointer(i + 1, n, gl.FLOAT, false, parts.reduce((x, y) => x + y) * 4, o); gl.vertexAttribDivisor(i + 1, 1); o += n * 4; }); gl.bindVertexArray(null); return { v, b }; };
-    return { count, per, next: 0, lines: make(count * per * 7, [4, 3]), planes: per === EDGES ? make(count * 6 * 9, [4, 4, 1]) : null };
+  // Several poses, one over the other: [blades, how present they are]. `ink`, `wide`: colour and half width of the edges. `paper`,
+  // `dark`, `solid`: the blade in the light and in the shade, and how much it hides. `soft`: their shadow instead, moved by `shift`.
+  draw(poses, { window: [w, h], pixels = 1, wide = .5, ink = [1, 1, 1], paper = [1, 1, 1], dark = [.5, .5, .5], solid = 0, soft = 0, shift = [0, 0] }) {
+    const { gl, blade: { p, at: u } } = this, data = []; for (const [blades, veil] of poses) if (veil > .002) for (const { points: [o, a, b], strong, light } of blades) data.push(...o, ...a, ...b, strong, light, veil);
+    if (!data.length) return; gl.useProgram(p); gl.bindVertexArray(this.sheet); gl.bindBuffer(gl.ARRAY_BUFFER, this.data); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(data), gl.DYNAMIC_DRAW);
+    gl.uniform2f(u.uWindow, w, h); gl.uniform2f(u.uShift, ...shift); gl.uniform1f(u.uRoom, soft || wide + 1 / pixels); gl.uniform1f(u.uWide, wide); gl.uniform1f(u.uPixel, pixels); gl.uniform1f(u.uSolid, solid); gl.uniform1f(u.uSoft, soft); gl.uniform3f(u.uInk, ...ink); gl.uniform3f(u.uPaper, ...paper); gl.uniform3f(u.uDark, ...dark);
+    gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, data.length / 9); gl.bindVertexArray(null);
   }
-  // Keeps one drawing in the sheet, in the place of the oldest. A trace has only the edges that leave the body, like the ribs of a fan.
-  keep(sheet, planes, born, trace) {
-    const { gl } = this, at = sheet.next % sheet.count, l = [], p = []; sheet.next++;
-    planes.forEach(({ points: [o, a, b], light, strong, rays }, k) => { [[o, a], [a, b], [b, o]].forEach(([s, e], j) => { if (!trace || rays[j]) l.push(...s, ...e, born, trace ? rays[j] : strong, k * 3 + j); }); p.push(...o, ...a, ...b, born, light, k * 3); });
-    gl.bindBuffer(gl.ARRAY_BUFFER, sheet.lines.b); gl.bufferSubData(gl.ARRAY_BUFFER, at * sheet.per * 28, new Float32Array(l)); if (!sheet.planes) return; gl.bindBuffer(gl.ARRAY_BUFFER, sheet.planes.b); gl.bufferSubData(gl.ARRAY_BUFFER, at * 6 * 36, new Float32Array(p));
-  }
-  // `ink` and `edge`: colour and strength of the edges. `paper`, `dark`, `solid`: the planes in the light and in the shade, and how much they hide.
-  draw(sheet, { window: [w, h], pixels = 1, now = 0, long = 1e9, gather = 0, goal = FULL, wide = .5, ink = [1, 1, 1], edge = 1, veil = 1, paper = [1, 1, 1], dark = [.5, .5, .5], solid = 0, planes = sheet.count * 6, lines = sheet.planes ? planes * 3 : sheet.count * sheet.per }) {
-    const { gl } = this, use = ({ p, at: u }) => { gl.useProgram(p); gl.uniform2f(u.uWindow, w, h); gl.uniform1f(u.uNow, now); gl.uniform1f(u.uLong, long); gl.uniform1f(u.uGather, gather); if (goal.length) gl.uniform4fv(u.uGoal, goal); return u; };
-    gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.disable(gl.DEPTH_TEST);
-    if (solid > 0) { const u = use(this.plane); gl.uniform1f(u.uVeil, veil); gl.uniform1f(u.uSolid, solid); gl.uniform3f(u.uDark, ...dark); gl.uniform3f(u.uPaper, ...paper); gl.bindVertexArray(sheet.planes.v); gl.drawArraysInstanced(gl.TRIANGLES, 0, 3, planes); }
-    const u = use(this.line); gl.uniform1f(u.uWide, wide); gl.uniform1f(u.uPixel, pixels); gl.uniform1f(u.uVeil, veil * edge); gl.uniform3f(u.uInk, ...ink); gl.bindVertexArray(sheet.lines.v); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, lines); gl.bindVertexArray(null);
-  }
-  // One butterfly, now, its planes one by one: what is in front hides what is behind.
-  show(planes, o) { for (const plane of [...planes].sort((a, b) => a.depth - b.depth)) { this.one.next = 0; this.keep(this.one, [plane], 0); this.draw(this.one, { ...o, now: 0, planes: 1 }); } }
 }
-// The eighteen edges of a pose, one after the other: where the traces go when they close.
-export const edges = planes => new Float32Array(planes.flatMap(({ points: [o, a, b] }) => [...o, ...a, ...a, ...b, ...b, ...o]));

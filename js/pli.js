@@ -317,7 +317,7 @@ export function createPress(canvas) {
   press.sheet = { tex: gl.createTexture() };
   gl.bindTexture(gl.TEXTURE_2D, press.sheet.tex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([244, 244, 245, 255]));
   for (const f of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, f, gl.NEAREST);
-  let W = 1, H = 1, DPR = 1, port = [0, 0, 1, 1];
+  let W = 1, H = 1, DPR = 1;
 
   function sampling(mips) {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
@@ -351,7 +351,7 @@ export function createPress(canvas) {
     const pw = Math.round(w * DPR), ph = Math.round(h * DPR), cw = Math.round(w * press.fine), ch = Math.round(h * press.fine), scale = pw === cw ? '' : `scale(${cw / pw}, ${ch / ph})`;
     if (canvas.width !== cw || canvas.height !== ch) { canvas.width = cw; canvas.height = ch; }
     if (press.scale !== scale) canvas.style.transform = press.scale = scale;
-    gl.viewport(...port = [0, canvas.height - ph, pw, ph]); gl.enable(gl.SCISSOR_TEST); gl.scissor(0, canvas.height - ph, pw, ph);
+    gl.viewport(0, canvas.height - ph, pw, ph); gl.enable(gl.SCISSOR_TEST); gl.scissor(0, canvas.height - ph, pw, ph);
     if (clear) { gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); }
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.disable(gl.DEPTH_TEST);
   }
@@ -412,22 +412,6 @@ export function createPress(canvas) {
     gl.disable(gl.DEPTH_TEST);
   }
 
-  // A square surface with smooth edges, `side` pixels wide, for a small subject that has a volume. `draw` fills it; the picture it
-  // returns is laid on the page like any other.
-  let small;
-  function aside(side, draw, mips = true) {
-    if (!small || small.side !== side) {
-      if (small) { gl.deleteFramebuffer(small.many); gl.deleteFramebuffer(small.one); gl.deleteRenderbuffer(small.color); gl.deleteRenderbuffer(small.depth); gl.deleteTexture(small.tex); }
-      const samples = Math.min(4, gl.getParameter(gl.MAX_SAMPLES)); small = { side, w: side, h: side, many: gl.createFramebuffer(), one: gl.createFramebuffer(), color: gl.createRenderbuffer(), depth: gl.createRenderbuffer(), tex: gl.createTexture() };
-      gl.bindRenderbuffer(gl.RENDERBUFFER, small.color); gl.renderbufferStorageMultisample(gl.RENDERBUFFER, samples, gl.RGBA8, side, side); gl.bindRenderbuffer(gl.RENDERBUFFER, small.depth); gl.renderbufferStorageMultisample(gl.RENDERBUFFER, samples, gl.DEPTH_COMPONENT16, side, side);
-      gl.bindFramebuffer(gl.FRAMEBUFFER, small.many); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.RENDERBUFFER, small.color); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, small.depth);
-      gl.bindTexture(gl.TEXTURE_2D, small.tex); gl.texStorage2D(gl.TEXTURE_2D, 1 + Math.floor(Math.log2(side)), gl.RGBA8, side, side); sampling(true); gl.bindFramebuffer(gl.FRAMEBUFFER, small.one); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, small.tex, 0);
-    }
-    gl.disable(gl.SCISSOR_TEST); gl.bindFramebuffer(gl.FRAMEBUFFER, small.many); gl.viewport(0, 0, side, side); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); draw();
-    gl.bindFramebuffer(gl.READ_FRAMEBUFFER, small.many); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, small.one); gl.blitFramebuffer(0, 0, side, side, 0, 0, side, side, gl.COLOR_BUFFER_BIT, gl.NEAREST); gl.invalidateFramebuffer(gl.READ_FRAMEBUFFER, [gl.COLOR_ATTACHMENT0, gl.DEPTH_ATTACHMENT]);
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.bindTexture(gl.TEXTURE_2D, small.tex); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAX_LEVEL, mips ? 1000 : 0); if (mips) gl.generateMipmap(gl.TEXTURE_2D); gl.viewport(...port); gl.enable(gl.SCISSOR_TEST); gl.disable(gl.DEPTH_TEST); return small;
-  }
-
   // A cut-out at [x, y, width, height]. `shadow` draws its shadow, `hole` keeps it inside a mask, `fire` lights the stones that `mask` shows.
   function layer(t, rect, o = {}) {
     const u = layerP.at;
@@ -440,5 +424,5 @@ export function createPress(canvas) {
     // `parts`: where the picture holds something, [left, top, right, bottom] in shares of it. A plant that bends needs a little room.
     for (const [a, b, c, d] of o.parts || WHOLE) { const room = o.parts ? Math.abs(o.sway || 0) * (1 - b) * (1 - b) + .006 : 0, l = o.mirror ? 1 - c : a, r = o.mirror ? 1 - a : c; gl.uniform4f(u.uPart, l - room, b, r + room, d); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }
   }
-  return Object.defineProperties(press, Object.getOwnPropertyDescriptors({ gl, texture, keep, begin, get density() { return DPR; }, get window() { return [W, H]; }, only, paper, hide, shown, fan, layer, aside, forget: t => t && gl.deleteTexture(t.tex) }));
+  return Object.defineProperties(press, Object.getOwnPropertyDescriptors({ gl, texture, keep, begin, get density() { return DPR; }, get window() { return [W, H]; }, only, paper, hide, shown, fan, layer, forget: t => t && gl.deleteTexture(t.tex) }));
 }

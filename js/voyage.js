@@ -1,6 +1,6 @@
 // The journey that opens the home page: through the opening of the Castle ring, into the garden of her film. Every
 // plant stands on its own there and sways; the moth flies among them, and opens its wings to leave.
-import { clamp, mix, smooth } from './pli.js?v=de9fa147';
+import { clamp, mix, smooth } from './pli.js?v=214e8b68';
 
 const END = 1.32;   // how far the camera goes: the ring stands at 1
 // The drawings: size in the units of her film, and where the stem starts.
@@ -197,7 +197,7 @@ export class Voyage extends Garden {
     if (i === 2) return turn(AMONG, 15000, ([x, y]) => [x * w, y * h]);
     const [l, t, wide, high] = this.place(), m = turn(THROUGH, 14000, ([x, y]) => [clamp(l + x * wide, 30, w - 30), t + y * high]), x = (m.at[0] - l) / wide; m.behind = m.heading > 0 && x < .5; return m;
   }
-  span() { return Math.min(84, Math.max(54, this.stage.w * .058)); }
+  span() { return Math.min(92, Math.max(58, this.stage.w * .062)); }
   fly(m, now, grow = 1) { this.stage.moth.draw(this.press, m.at, now, { flying: 1, heading: m.heading, size: this.span() * grow, night: true }); }
   // The scales it leaves behind it, as in her film. Each was let go where the butterfly was a moment ago, and floats down since.
   trail(now, i) {

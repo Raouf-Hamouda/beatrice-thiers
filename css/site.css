@@ -304,7 +304,7 @@ figure.vues picture { flex: 0 0 100%; min-width: 0; height: 100%; scroll-snap-al
 .papillon > b { position: absolute; inset: 0; perspective: 300px; rotate: 6deg; }
 .papillon > i { position: absolute; inset: 14px 2px -6px 6px; translate: 5px 9px; background: radial-gradient(closest-side, rgba(23, 25, 31, .30), rgba(23, 25, 31, 0)); transition: opacity .4s, translate .4s; }
 .dort .aile-p { animation-play-state: paused !important; }
-.aile-p path { stroke: #2b2e38; stroke-width: .7; stroke-linejoin: round; }
+.aile-p path { fill: #fff; fill-opacity: .88; stroke: #23262f; stroke-width: .62; stroke-linejoin: round; }
 .aile-p { position: absolute; top: -2px; left: 50%; width: 38px; height: 80px; overflow: visible; transform-origin: 0 50%; animation: respire 6.4s ease-in-out infinite; }
 .aile-p.gauche { scale: -1 1; }
 .pose:hover > .papillon .aile-p { animation: bat .5s ease-in-out infinite alternate; }

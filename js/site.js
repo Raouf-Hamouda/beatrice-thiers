@@ -1,14 +1,14 @@
-import { createPress } from './pli.js?v=de9fa147';
-import { AVIF, Stage, pace, reveal } from './feuille.js?v=de9fa147';
-import { Garden, Voyage } from './voyage.js?v=de9fa147';
-import { Views } from './vues.js?v=de9fa147';
-import { createGuide } from './guide.js?v=de9fa147';
-import { createLoupe } from './loupe.js?v=de9fa147';
-import { cutStones } from './pierres.js?v=de9fa147';
-import { createPurchase } from './achat.js?v=de9fa147';
-import { Drawing } from './dessin.js?v=de9fa147';
-import { Flight } from './envol.js?v=de9fa147';
-import { createTravel } from './aller.js?v=de9fa147';
+import { createPress } from './pli.js?v=214e8b68';
+import { AVIF, Stage, pace, reveal } from './feuille.js?v=214e8b68';
+import { Garden, Voyage } from './voyage.js?v=214e8b68';
+import { Views } from './vues.js?v=214e8b68';
+import { createGuide } from './guide.js?v=214e8b68';
+import { createLoupe } from './loupe.js?v=214e8b68';
+import { cutStones } from './pierres.js?v=214e8b68';
+import { createPurchase } from './achat.js?v=214e8b68';
+import { Drawing } from './dessin.js?v=214e8b68';
+import { Flight } from './envol.js?v=214e8b68';
+import { createTravel } from './aller.js?v=214e8b68';
 
 const html = document.documentElement, head = document.querySelector('.tete'), still = matchMedia('(prefers-reduced-motion: reduce)');
 const store = (() => { try { sessionStorage.setItem('_', 1); return sessionStorage; } catch { return { getItem() {}, setItem() {} }; } })();
@@ -67,7 +67,7 @@ let harpsichord = null, playing = false;
 const onPluck = (scene, x) => harpsichord && harpsichord.ctx.state === 'running' && harpsichord.pluck(scene, x);
 const soundSigns = () => document.querySelectorAll('[data-son]').forEach(b => { b.setAttribute('aria-pressed', playing); b.setAttribute('aria-label', playing ? b.dataset.off : b.dataset.on); });
 async function sound(on, greet) {
-  if (on && !harpsichord) harpsichord = (await import( './son.js?v=de9fa147')).createHarpsichord();
+  if (on && !harpsichord) harpsichord = (await import( './son.js?v=214e8b68')).createHarpsichord();
   if (harpsichord) await (on ? harpsichord.ctx.resume() : harpsichord.ctx.suspend());
   if (on && greet) harpsichord.chord();
   playing = on; store.setItem('son', on ? 1 : 0); soundSigns();
