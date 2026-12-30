@@ -1,6 +1,6 @@
 // The journey that opens the home page: through the opening of the Castle ring, into the garden of her film. Every
 // plant stands on its own there and sways; the moth flies among them, and opens its wings to leave.
-import { clamp, mix, smooth } from './pli.js?v=fd9077e9';
+import { clamp, mix, smooth } from './pli.js?v=de9fa147';
 
 const END = 1.32;   // how far the camera goes: the ring stands at 1
 // The drawings: size in the units of her film, and where the stem starts.
@@ -40,7 +40,7 @@ export class Garden {
   measure() {
     const { w, h, items } = this.stage, ring = items[0].jewel, img = this.stage.scenes[0].querySelector('.bijou img'), [u, v, uw, vh] = img.dataset.trou.split(' ').map(Number), tall = w / h < .82;
     const k = tall ? Math.min(h * .54 / 907, w / 872) : Math.min(w * .96 / 1728, h * (w / h < 1.35 ? .6 : .72) / 907), left = w / 2 - k * (tall ? 987 : 1920 * .478),   // upright, the three flowers are in the window
-       top = (tall ? h * .13 : h * .085) - k * 22;
+       top = tall ? h * .13 - k * 22 : Math.max(h * .085 - k * 22, (this.stage.head?.offsetHeight || 94) - 6 - k * 30);   // the highest leaf stays below the name of the header
     this.hole = [ring[0] + (u + uw / 2) * ring[2], ring[1] + (v + vh / 2) * ring[3]]; this.box = [ring[0] + u * ring[2], ring[1] + v * ring[3], uw * ring[2], vh * ring[3]];
     this.garden = [k, left, top]; this.heart = [w / 2, top + k * 455]; this.rest = this.flight(0).into;
   }
@@ -137,7 +137,8 @@ export class Voyage extends Garden {
   // The branches come from the edge they grow from, the lotus and the palms from the ground; seeds of light drift between them.
   pines(now, gone, come, veil, glow) {
     const { press } = this, { w, h, lean } = this.stage, tall = w / h < .82, k = tall ? Math.min(w / 320 * .38, h / 1250) : Math.min(h / 1080, w / 1767), g = tall ? k * .9 : k, off = 1 - come + gone * .6, b = tall ? w / 320 * .32 : k, out = tall ? 112 / .32 * b : 0;
-    const put = { 'branche-1': [(tall ? 353 : 440) * b - out, 0, b, -1, -1, .5], 'branche-2': [-out, 255 * b, b, -1, -.4, .8], lotus: tall ? [w * .04, h * .54, g * 1.15, -.3, 1, .9] : [Math.min(400 * k, w - 1000 * k - 390 * k), h - 280 * k, k, -.2, 1, .9], palmes: [w - (tall ? 850 : 995) * g, h - 469 * g, g, .3, 1, 1] };
+    // On a computer the two cones hang to the right of the emblem, whatever the shape of the window: they never cover her name.
+    const put = { 'branche-1': [tall ? 353 * b - out : Math.max(440 * b, w / 2 + 78 - 640 * b), 0, b, -1, -1, .5], 'branche-2': [-out, 255 * b, b, -1, -.4, .8], lotus: tall ? [w * .04, h * .54, g * 1.15, -.3, 1, .9] : [Math.min(400 * k, w - 1000 * k - 390 * k), h - 280 * k, k, -.2, 1, .9], palmes: [w - (tall ? 850 : 995) * g, h - 469 * g, g, .3, 1, 1] };
     for (const [n, [name, [x, y, z, dx, dy, near]]] of Object.entries(put).entries()) {
       const t = this.stage.desk.pictures.get(`/beatrice-thiers/jardin/${name}.webp`)?.t; if (!t) continue;
       const [W, H] = PINES[name], bob = Math.sin(now / 1900 + n * 1.7), ground = dy > 0;

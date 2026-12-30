@@ -1,7 +1,7 @@
 // The butterfly that waits on every page: the six folded planes of her emblem, no larger than a stamp. When it flies off, two wings
 // of folded paper come out from under it: they are the next page.
-import { fanFor, mix, reachAt, smooth, unfold } from './pli.js?v=fd9077e9';
-import { REACH, Sign, attitude, pose } from './signe.js?v=fd9077e9';
+import { fanFor, mix, reachAt, smooth, unfold } from './pli.js?v=de9fa147';
+import { REACH, Sign, attitude, pose } from './signe.js?v=de9fa147';
 
 const SIZE = 50;     // length of a wing at rest
 const turn = (a, b) => [0, 1, 2].flatMap(c => [0, 1, 2].map(r => a[r] * b[c * 3] + a[3 + r] * b[c * 3 + 1] + a[6 + r] * b[c * 3 + 2]));

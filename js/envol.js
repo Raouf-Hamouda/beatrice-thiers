@@ -1,7 +1,7 @@
 // The end of the home page, after the end of her film. The six planes of her emblem cross the night, beating like wings, and each
 // beat leaves its lines behind: the flight itself draws a fan. In the middle the lines close one on the other, and are the emblem.
-import { clamp, mix, smooth } from './pli.js?v=fd9077e9';
-import { RIBS, Sign, attitude, edges, pose } from './signe.js?v=fd9077e9';
+import { clamp, mix, smooth } from './pli.js?v=de9fa147';
+import { RIBS, Sign, attitude, edges, pose } from './signe.js?v=de9fa147';
 
 const LAND = 5.0, OPEN = 1.6, SIGN = LAND + .25 + OPEN * .62, END = SIGN + 3.3;
 const STEP = 1 / 25, LONG = 2.7, TRACES = Math.ceil(LONG / STEP) + 2;   // a line every so often, and how long it stays

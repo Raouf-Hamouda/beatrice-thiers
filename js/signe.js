@@ -1,6 +1,6 @@
 // The butterfly, reduced to its idea: the six folded planes that are the wings of her emblem. In the air they open, at rest they
 // are the emblem. Nothing else is drawn: no insect, only planes of paper and their edges.
-import { build, built, clamp, mix } from './pli.js?v=fd9077e9';
+import { build, built, clamp, mix } from './pli.js?v=de9fa147';
 
 // Each plane: its place in the emblem (point, first end, second end, strength of its line), then the same three points in the air:
 // where it is held along the body, and for both ends how far, at which angle, how late it follows the beat of the wings, and how much
